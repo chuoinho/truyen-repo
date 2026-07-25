@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
+import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -35,23 +36,44 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 class GocTruyenTranhVui :
     HttpSource(),
     ConfigurableSource {
     override val lang = "vi"
 
-    override val baseUrl = "https://goctruyentranhvui23.com"
+    override val baseUrl: String
+        get() = getOverrideBaseUrlOrNull() ?: LINK_PAGE_URL
 
     override val name = "Goc Truyen Tranh Vui"
 
-    private val apiUrl = "$baseUrl/api/v2"
+    private fun apiUrl(currentBaseUrl: String): String = "$currentBaseUrl/api/v2"
 
     override val supportsLatest: Boolean = true
 
     private val preferences: SharedPreferences = getPreferences()
+    private val resolvedBaseUrl by lazy { resolveBaseUrl() }
+
+    @Volatile
+    private var lastWebSessionRefresh = 0L
 
     override val client: OkHttpClient = network.cloudflareClient.newBuilder()
+        .addInterceptor { chain ->
+            val request = chain.request()
+            val webViewCookie = runCatching {
+                CookieManager.getInstance().getCookie("${request.url.scheme}://${request.url.host}/")
+            }.getOrNull()
+            val newRequest = if (webViewCookie.isNullOrBlank() || request.header("Cookie") != null) {
+                request
+            } else {
+                request.newBuilder()
+                    .header("Cookie", webViewCookie)
+                    .build()
+            }
+
+            chain.proceed(newRequest)
+        }
         .rateLimit(3)
         .build()
 
@@ -75,25 +97,34 @@ class GocTruyenTranhVui :
 
     private fun removeWebViewToken(userAgent: String): String = userAgent.replace(WEBVIEW_TOKEN_REGEX, ")")
 
-    private val xhrHeaders by lazy {
-        headersBuilder()
-            .set("X-Requested-With", "XMLHttpRequest")
-            .build()
+    private fun headersFor(currentBaseUrl: String): Headers = headersBuilder()
+        .set("Referer", "$currentBaseUrl/")
+        .build()
+
+    private fun xhrHeadersFor(currentBaseUrl: String): Headers = headersFor(currentBaseUrl)
+        .newBuilder()
+        .set("X-Requested-With", "XMLHttpRequest")
+        .build()
+
+    override fun popularMangaRequest(page: Int): Request {
+        val currentBaseUrl = requestBaseUrl()
+        return GET(
+            apiUrl(currentBaseUrl).toHttpUrl().newBuilder().apply {
+                addPathSegments("home/filter")
+                addQueryParameter("p", (page - 1).toString())
+                addQueryParameter("value", "recommend")
+            }.build(),
+            xhrHeadersFor(currentBaseUrl),
+        )
     }
 
-    override fun popularMangaRequest(page: Int): Request = GET(
-        apiUrl.toHttpUrl().newBuilder().apply {
-            addPathSegments("home/filter")
-            addQueryParameter("p", (page - 1).toString())
-            addQueryParameter("value", "recommend")
-        }.build(),
-        xhrHeaders,
-    )
+    override fun fetchPopularManga(page: Int): Observable<MangasPage> = refreshSession().flatMap { super.fetchPopularManga(page) }
 
     override fun popularMangaParse(response: Response): MangasPage {
         val res = response.parseAs<ResultDto<ListingDto>>()
         val hasNextPage = res.result.next
-        return MangasPage(res.result.data.map { it.toSManga(baseUrl) }, hasNextPage)
+        val currentBaseUrl = response.request.url.toCleanBaseUrl()
+        return MangasPage(res.result.data.map { it.toSManga(currentBaseUrl) }, hasNextPage)
     }
 
     override fun latestUpdatesRequest(page: Int): Request = searchMangaRequest(
@@ -106,13 +137,18 @@ class GocTruyenTranhVui :
         ),
     )
 
+    override fun fetchLatestUpdates(page: Int): Observable<MangasPage> = refreshSession().flatMap { super.fetchLatestUpdates(page) }
+
     override fun latestUpdatesParse(response: Response): MangasPage = popularMangaParse(response)
 
     override fun getMangaUrl(manga: SManga) = "$baseUrl/truyen/${manga.url.substringAfter(':')}"
 
+    private fun mangaWebUrl(manga: SManga, currentBaseUrl: String) = "$currentBaseUrl/truyen/${manga.url.substringAfter(':')}"
+
     override fun fetchChapterList(manga: SManga): Observable<List<SChapter>> {
         // B1: call manga detail url refresh cookie
-        val refreshReq = GET(getMangaUrl(manga), headers)
+        val currentBaseUrl = requestBaseUrl()
+        val refreshReq = GET(mangaWebUrl(manga, currentBaseUrl), headersFor(currentBaseUrl))
 
         return client.newCall(refreshReq)
             .asObservableSuccess()
@@ -125,9 +161,10 @@ class GocTruyenTranhVui :
     }
 
     override fun chapterListRequest(manga: SManga): Request {
+        val currentBaseUrl = requestBaseUrl()
         val mangaId = manga.url.substringBefore(':')
         val slug = manga.url.substringAfter(':')
-        return GET("$baseUrl/api/comic/$mangaId/chapter?limit=-1#$slug", xhrHeaders)
+        return GET("$currentBaseUrl/api/comic/$mangaId/chapter?limit=-1#$slug", xhrHeadersFor(currentBaseUrl))
     }
 
     override fun chapterListParse(response: Response): List<SChapter> {
@@ -146,7 +183,10 @@ class GocTruyenTranhVui :
         return "$baseUrl/truyen/$slug/chuong-$numberChapter"
     }
 
-    override fun mangaDetailsRequest(manga: SManga) = GET(getMangaUrl(manga), headers)
+    override fun mangaDetailsRequest(manga: SManga): Request {
+        val currentBaseUrl = requestBaseUrl()
+        return GET(mangaWebUrl(manga, currentBaseUrl), headersFor(currentBaseUrl))
+    }
 
     override fun mangaDetailsParse(response: Response): SManga = SManga.create().apply {
         val document = response.asJsoup()
@@ -166,6 +206,7 @@ class GocTruyenTranhVui :
     }
 
     override fun pageListRequest(chapter: SChapter): Request {
+        val currentBaseUrl = requestBaseUrl()
         val url = chapter.url
         val slug = url.substringAfter("/truyen/").substringBefore("/chuong-")
         val numberChapter = url.substringAfter("/chuong-").substringBefore("#")
@@ -177,7 +218,7 @@ class GocTruyenTranhVui :
             .add("nameEn", slug)
             .build()
 
-        return POST("$baseUrl/api/chapter/loadAll", pageHeaders, body)
+        return POST("$currentBaseUrl/api/chapter/loadAll", pageHeadersFor(currentBaseUrl), body)
     }
 
     override fun pageListParse(response: Response): List<Page> {
@@ -191,9 +232,10 @@ class GocTruyenTranhVui :
             throw Exception("Chưa đăng nhập trong WebView. Hoặc không có ảnh!")
         }
 
+        val currentBaseUrl = response.request.url.toCleanBaseUrl()
         return imageList.mapIndexed { i, url ->
             val finalUrl = if (url.startsWith("/image/")) {
-                baseUrl + url
+                currentBaseUrl + url
             } else {
                 url
             }
@@ -201,58 +243,56 @@ class GocTruyenTranhVui :
         }
     }
 
-    private val pageHeaders by lazy {
-        token?.let {
-            headersBuilder()
-                .set("X-Requested-With", "XMLHttpRequest")
-                .set("Origin", baseUrl)
-                .set("Authorization", it)
-                .build()
-        } ?: xhrHeaders
-    }
+    private fun pageHeadersFor(currentBaseUrl: String): Headers = token(currentBaseUrl)?.let {
+        headersFor(currentBaseUrl)
+            .newBuilder()
+            .set("X-Requested-With", "XMLHttpRequest")
+            .set("Origin", currentBaseUrl)
+            .set("Authorization", it)
+            .build()
+    } ?: xhrHeadersFor(currentBaseUrl)
 
-    private var _token: String? = null
+    private var cachedToken: String? = null
+    private var cachedTokenBaseUrl: String? = null
 
-    @get:SuppressLint("SetJavaScriptEnabled")
-    val token: String?
-        get() {
-            _token?.also { return it }
-            val handler = Handler(Looper.getMainLooper())
-            val latch = CountDownLatch(1)
-            if (!customToken().isNullOrBlank()) {
-                return customToken()
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun token(currentBaseUrl: String): String? {
+        customToken()?.takeUnless { it.isBlank() }?.let { return it }
+        cachedToken?.takeIf { cachedTokenBaseUrl == currentBaseUrl }?.also { return it }
+
+        val handler = Handler(Looper.getMainLooper())
+        val latch = CountDownLatch(1)
+
+        handler.post {
+            val webview = WebView(Injekt.get<Application>())
+            with(webview.settings) {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                databaseEnabled = true
+                blockNetworkImage = true
             }
-            if (_token != null) return _token
-
-            handler.post {
-                val webview = WebView(Injekt.get<Application>())
-                with(webview.settings) {
-                    javaScriptEnabled = true
-                    domStorageEnabled = true
-                    databaseEnabled = true
-                    blockNetworkImage = true
-                }
-                webview.webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(view: WebView?, url: String?) {
-                        // Get token
-                        view!!.evaluateJavascript("window.localStorage.getItem('Authorization')") { token ->
-                            _token = token.takeUnless { it == "null" }?.removeSurrounding("\"")
-                            latch.countDown()
-                            webview.destroy()
-                        }
+            webview.webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    view!!.evaluateJavascript("window.localStorage.getItem('Authorization')") { token ->
+                        cachedToken = token.takeUnless { it == "null" }?.removeSurrounding("\"")
+                        cachedTokenBaseUrl = currentBaseUrl
+                        latch.countDown()
+                        webview.destroy()
                     }
                 }
-                webview.loadDataWithBaseURL(baseUrl, " ", "text/html", "UTF-8", null)
             }
-
-            latch.await(10, TimeUnit.SECONDS)
-            return _token
+            webview.loadDataWithBaseURL(currentBaseUrl, " ", "text/html", "UTF-8", null)
         }
+
+        latch.await(10, TimeUnit.SECONDS)
+        return cachedToken
+    }
 
     override fun imageUrlParse(response: Response): String = throw UnsupportedOperationException()
 
     override fun searchMangaRequest(page: Int, query: String, filters: FilterList): Request {
-        val url = apiUrl.toHttpUrl().newBuilder().apply {
+        val currentBaseUrl = requestBaseUrl()
+        val url = apiUrl(currentBaseUrl).toHttpUrl().newBuilder().apply {
             addPathSegments("search")
             addQueryParameter("p", (page - 1).toString())
             if (query.isNotEmpty()) addQueryParameter("searchValue", query)
@@ -267,8 +307,10 @@ class GocTruyenTranhVui :
                 }
             }
         }.build()
-        return GET(url, xhrHeaders)
+        return GET(url, xhrHeadersFor(currentBaseUrl))
     }
+
+    override fun fetchSearchManga(page: Int, query: String, filters: FilterList): Observable<MangasPage> = refreshSession().flatMap { super.fetchSearchManga(page, query, filters) }
 
     override fun searchMangaParse(response: Response): MangasPage = popularMangaParse(response)
 
@@ -278,9 +320,84 @@ class GocTruyenTranhVui :
         GenreList(getGenreList()),
     )
 
+    private fun refreshSession(): Observable<Unit> = Observable.fromCallable {
+        val currentBaseUrl = requestBaseUrl()
+        refreshWebSessionIfNeeded(currentBaseUrl)
+        runCatching {
+            client.newCall(GET("$currentBaseUrl/trang-chu", headersFor(currentBaseUrl))).execute().use { }
+        }
+        Unit
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun refreshWebSessionIfNeeded(currentBaseUrl: String) {
+        val now = System.currentTimeMillis()
+        if (hasWebSessionCookie(currentBaseUrl) && now - lastWebSessionRefresh < SESSION_REFRESH_INTERVAL_MS) return
+
+        val handler = Handler(Looper.getMainLooper())
+        val latch = CountDownLatch(1)
+        val completed = AtomicBoolean(false)
+
+        handler.post {
+            runCatching {
+                val webview = WebView(Injekt.get<Application>())
+                fun complete() {
+                    if (completed.compareAndSet(false, true)) {
+                        CookieManager.getInstance().flush()
+                        lastWebSessionRefresh = System.currentTimeMillis()
+                        latch.countDown()
+                        webview.destroy()
+                    }
+                }
+
+                with(webview.settings) {
+                    javaScriptEnabled = true
+                    domStorageEnabled = true
+                    databaseEnabled = true
+                    blockNetworkImage = true
+                }
+                webview.webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        handler.postDelayed({ complete() }, WEB_SESSION_SETTLE_MS)
+                    }
+                }
+                webview.loadUrl("$currentBaseUrl/trang-chu")
+                handler.postDelayed({ complete() }, WEB_SESSION_TIMEOUT_MS)
+            }.onFailure {
+                if (completed.compareAndSet(false, true)) {
+                    latch.countDown()
+                }
+            }
+        }
+
+        latch.await(WEB_SESSION_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+    }
+
+    private fun hasWebSessionCookie(currentBaseUrl: String): Boolean = runCatching {
+        CookieManager.getInstance()
+            .getCookie("$currentBaseUrl/")
+            .orEmpty()
+            .contains("X-TOKEN=")
+    }.getOrDefault(false)
+
     private fun customToken(): String? = preferences.getString(CUSTOM_TOKEN, null)
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
+        val defaultBaseUrl = LINK_PAGE_URL
+
+        EditTextPreference(screen.context).apply {
+            key = BASE_URL_PREF
+            title = BASE_URL_PREF_TITLE
+            summary = BASE_URL_PREF_SUMMARY
+            setDefaultValue(defaultBaseUrl)
+            dialogTitle = BASE_URL_PREF_TITLE
+            dialogMessage = "Default: $defaultBaseUrl"
+            setOnPreferenceChangeListener { _, _ ->
+                Toast.makeText(screen.context, RESTART_APP, Toast.LENGTH_LONG).show()
+                true
+            }
+        }.also(screen::addPreference)
+
         EditTextPreference(screen.context).apply {
             key = CUSTOM_TOKEN
             title = "Authorization Token"
@@ -294,9 +411,155 @@ class GocTruyenTranhVui :
         }.also(screen::addPreference)
     }
 
+    private fun requestBaseUrl(): String = getOverrideBaseUrlOrNull() ?: resolvedBaseUrl
+
+    private fun getOverrideBaseUrlOrNull(): String? = preferences.getString(BASE_URL_PREF, null)
+        ?.trimEnd('/')
+        ?.takeUnless { it.isBlank() }
+        ?.takeUnless { it == LINK_PAGE_URL }
+
+    private fun resolveBaseUrl(): String = runCatching {
+        network.cloudflareClient.newCall(GET(LINK_PAGE_URL)).execute().use { response ->
+            response.asJsoup().extractBaseUrlFromLinkPage()
+                ?: response.request.url.takeIf { GOC_DOMAIN_REGEX.matches(it.host) && it.host != LINK_PAGE_HOST }
+                    ?.toCleanBaseUrl()
+                ?: throw IllegalStateException("Could not resolve GocTruyenTranhVui domain from $LINK_PAGE_URL")
+        }
+    }.recoverCatching {
+        resolveBaseUrlWithWebView()
+    }.getOrThrow()
+
+    private fun org.jsoup.nodes.Document.extractBaseUrlFromLinkPage(): String? {
+        select("a[href], meta[http-equiv=refresh][content], script, body")
+            .asSequence()
+            .mapNotNull { element ->
+                when (element.normalName()) {
+                    "a" -> element.absUrl("href")
+                    "meta" -> REFRESH_URL_REGEX.find(element.attr("content"))?.groupValues?.getOrNull(1)
+                    else -> GOC_URL_REGEX.find(element.html())?.value
+                }
+            }
+            .mapNotNull(::cleanCandidateBaseUrl)
+            .firstOrNull { it.host != LINK_PAGE_HOST }
+            ?.let { return it.toCleanBaseUrl() }
+
+        return null
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun resolveBaseUrlWithWebView(): String {
+        val handler = Handler(Looper.getMainLooper())
+        val latch = CountDownLatch(1)
+        val completed = AtomicBoolean(false)
+        var resolvedUrl: String? = null
+
+        handler.post {
+            runCatching {
+                val webview = WebView(Injekt.get<Application>())
+
+                fun complete(value: String?) {
+                    if (completed.compareAndSet(false, true)) {
+                        resolvedUrl = value
+                        latch.countDown()
+                        webview.destroy()
+                    }
+                }
+
+                with(webview.settings) {
+                    javaScriptEnabled = true
+                    domStorageEnabled = true
+                    databaseEnabled = true
+                    blockNetworkImage = true
+                }
+
+                webview.webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        val directUrl = cleanCandidateBaseUrl(url)
+                            ?.takeIf { it.host != LINK_PAGE_HOST }
+                            ?.toCleanBaseUrl()
+
+                        if (directUrl != null) {
+                            complete(directUrl)
+                            return
+                        }
+
+                        view?.evaluateJavascript(
+                            """
+                            (function() {
+                                var values = [];
+                                Array.prototype.forEach.call(document.querySelectorAll('a[href], meta[http-equiv="refresh"], script'), function(el) {
+                                    values.push(el.href || el.content || el.textContent || '');
+                                });
+                                values.push(document.body ? document.body.innerText : '');
+                                return values.join('\n');
+                            })();
+                            """.trimIndent(),
+                        ) { payload ->
+                            val unescaped = payload
+                                ?.removeSurrounding("\"")
+                                ?.replace("\\n", "\n")
+                                ?.replace("\\/", "/")
+                                .orEmpty()
+                            GOC_URL_REGEX.find(unescaped)
+                                ?.value
+                                ?.let(::cleanCandidateBaseUrl)
+                                ?.takeIf { it.host != LINK_PAGE_HOST }
+                                ?.toCleanBaseUrl()
+                                ?.let(::complete)
+                        }
+                    }
+                }
+
+                webview.loadUrl(LINK_PAGE_URL)
+                handler.postDelayed({ complete(null) }, LINK_RESOLVE_TIMEOUT_MS)
+            }.onFailure {
+                latch.countDown()
+            }
+        }
+
+        latch.await(LINK_RESOLVE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        return resolvedUrl ?: throw IllegalStateException("Could not resolve GocTruyenTranhVui domain with WebView")
+    }
+
+    private fun cleanCandidateBaseUrl(value: String?): okhttp3.HttpUrl? {
+        val raw = value
+            ?.trim()
+            ?.trim('"', '\'', ' ', '\n', '\r', '\t')
+            ?.replace("\\/", "/")
+            ?: return null
+
+        val url = if (raw.startsWith("//")) "https:$raw" else raw
+        return runCatching { url.toHttpUrl() }
+            .getOrNull()
+            ?.takeIf { GOC_DOMAIN_REGEX.matches(it.host) }
+    }
+
+    private fun okhttp3.HttpUrl.toCleanBaseUrl(): String = newBuilder()
+        .encodedPath("/")
+        .query(null)
+        .fragment(null)
+        .build()
+        .toString()
+        .trimEnd('/')
+
     companion object {
+        private const val LINK_PAGE_URL = "https://goctruyentranhvui23.com"
+        private const val LINK_PAGE_HOST = "goctruyentranhvui23.com"
+        private const val LINK_RESOLVE_TIMEOUT_SECONDS = 45L
+        private val LINK_RESOLVE_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(LINK_RESOLVE_TIMEOUT_SECONDS)
+        private const val SESSION_REFRESH_INTERVAL_MS = 30 * 60 * 1000L
+        private const val WEB_SESSION_SETTLE_MS = 1500L
+        private const val WEB_SESSION_TIMEOUT_SECONDS = 12L
+        private val WEB_SESSION_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(WEB_SESSION_TIMEOUT_SECONDS)
+        private const val BASE_URL_PREF_TITLE = "Ghi de URL co so"
+        private const val BASE_URL_PREF = "overrideBaseUrl"
+        private const val BASE_URL_PREF_SUMMARY =
+            "Chi dung tam thoi khi trang link bi loi; cap nhat tien ich se xoa cai dat cu."
         private const val CUSTOM_TOKEN = "custom_token"
         private const val RESTART_APP = "Khởi chạy lại ứng dụng để áp dụng token mới nhập."
+        private val GOC_DOMAIN_REGEX = Regex("""^(www\.)?goctruyentranhvui\d+\.com$""")
+        private val GOC_URL_REGEX = Regex("""https?:(?:\\?/|/){2}(?:www\.)?goctruyentranhvui\d+\.com(?:/[^"'\s<>]*)?""")
+        private val REFRESH_URL_REGEX = Regex("""url=['"]?([^'";]+)""", RegexOption.IGNORE_CASE)
         private val WEBVIEW_TOKEN_REGEX = Regex(""";\s*wv\)""")
     }
 }
