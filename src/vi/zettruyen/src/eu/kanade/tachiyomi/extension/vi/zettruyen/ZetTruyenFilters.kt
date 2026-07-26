@@ -3,11 +3,11 @@ package eu.kanade.tachiyomi.extension.vi.zettruyen
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 
-fun getFilters() = FilterList(
+fun getFilters(genres: List<Genre> = getGenres()) = FilterList(
     SortFilter(),
     StatusFilter(),
     TypeFilter(),
-    GenreFilter(getGenres()),
+    GenreFilter(genres),
 )
 
 class SortFilter :
@@ -53,7 +53,7 @@ class Genre(name: String, val id: String) : Filter.CheckBox(name, false)
 
 class GenreFilter(genres: List<Genre>) : Filter.Group<Genre>("Thể loại", genres)
 
-private fun getGenres() = listOf(
+fun getGenres() = listOf(
     Genre("Action", "action"),
     Genre("Adventure", "adventure"),
     Genre("Anime", "anime"),

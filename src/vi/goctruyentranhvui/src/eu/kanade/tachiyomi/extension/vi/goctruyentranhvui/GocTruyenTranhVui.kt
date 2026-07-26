@@ -53,7 +53,6 @@ class GocTruyenTranhVui :
     override val supportsLatest: Boolean = true
 
     private val preferences: SharedPreferences = getPreferences()
-    private val resolvedBaseUrl by lazy { resolveBaseUrl() }
 
     @Volatile
     private var lastWebSessionRefresh = 0L
@@ -411,12 +410,13 @@ class GocTruyenTranhVui :
         }.also(screen::addPreference)
     }
 
-    private fun requestBaseUrl(): String = getOverrideBaseUrlOrNull() ?: resolvedBaseUrl
+    private fun requestBaseUrl(): String = getOverrideBaseUrlOrNull() ?: LINK_PAGE_URL
 
     private fun getOverrideBaseUrlOrNull(): String? = preferences.getString(BASE_URL_PREF, null)
         ?.trimEnd('/')
         ?.takeUnless { it.isBlank() }
         ?.takeUnless { it == LINK_PAGE_URL }
+        ?.takeUnless { it in STALE_BASE_URLS }
 
     private fun resolveBaseUrl(): String = runCatching {
         network.cloudflareClient.newCall(GET(LINK_PAGE_URL)).execute().use { response ->
@@ -543,8 +543,9 @@ class GocTruyenTranhVui :
         .trimEnd('/')
 
     companion object {
-        private const val LINK_PAGE_URL = "https://goctruyentranhvui23.com"
-        private const val LINK_PAGE_HOST = "goctruyentranhvui23.com"
+        private const val LINK_PAGE_URL = "https://goctruyentranhvui30.com"
+        private const val LINK_PAGE_HOST = "goctruyentranhvui30.com"
+        private val STALE_BASE_URLS = setOf("https://goctruyentranhvui23.com")
         private const val LINK_RESOLVE_TIMEOUT_SECONDS = 45L
         private val LINK_RESOLVE_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(LINK_RESOLVE_TIMEOUT_SECONDS)
         private const val SESSION_REFRESH_INTERVAL_MS = 30 * 60 * 1000L

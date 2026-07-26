@@ -23,10 +23,10 @@ import java.util.TimeZone
 class ZetTruyen : HttpSource() {
     override val name = "ZetTruyen"
     override val lang = "vi"
-    override val baseUrl = "https://www.zettruyen.africa"
+    override val baseUrl = "https://www.zettruyen.homes"
     override val supportsLatest = true
 
-    override val client = network.cloudflareClient.newBuilder()
+    override val client = network.client.newBuilder()
         .rateLimit(5)
         .build()
 
@@ -38,6 +38,10 @@ class ZetTruyen : HttpSource() {
             timeZone = TimeZone.getTimeZone("Asia/Ho_Chi_Minh")
         }
     }
+
+    private var genreList: List<Genre> = emptyList()
+
+    private var fetchGenresAttempts = 0
 
     // ============================== Popular ===============================
     override fun popularMangaRequest(page: Int) = buildSearchRequest(page, "", FilterList(), "rating")
@@ -106,7 +110,36 @@ class ZetTruyen : HttpSource() {
     override fun searchMangaParse(response: Response) = popularMangaParse(response)
 
     // ============================== Filters ===============================
-    override fun getFilterList() = getFilters()
+    override fun getFilterList(): FilterList {
+        fetchGenres()
+        return getFilters(genreList.ifEmpty { getGenres() })
+    }
+
+    private fun fetchGenres() {
+        if (genreList.isNotEmpty() || fetchGenresAttempts >= 3) return
+        fetchGenresAttempts++
+
+        runCatching {
+            client.newCall(GET("$baseUrl/the-loai", headers)).execute().use { response ->
+                response.asJsoup()
+                    .select("a.block[href*=/the-loai/]")
+                    .mapNotNull { element ->
+                        val slug = element.absUrl("href")
+                            .substringAfter("/the-loai/", "")
+                            .substringBefore("?")
+                            .substringBefore("#")
+                            .trim('/')
+                            .takeIf { it.isNotBlank() }
+                            ?: return@mapNotNull null
+                        val name = element.text().replace(WHITESPACE_REGEX, " ").trim()
+                        if (name.isBlank()) null else Genre(name, slug)
+                    }
+                    .distinctBy { it.id }
+                    .takeIf { it.isNotEmpty() }
+                    ?.also { genreList = it }
+            }
+        }
+    }
 
     // ============================== Details ===============================
     override fun mangaDetailsRequest(manga: SManga) = GET(baseUrl + manga.url, headers)
@@ -217,5 +250,9 @@ class ZetTruyen : HttpSource() {
             .set("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8")
             .build()
         return GET(page.imageUrl!!, imageHeaders)
+    }
+
+    companion object {
+        private val WHITESPACE_REGEX = Regex("\\s+")
     }
 }

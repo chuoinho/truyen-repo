@@ -34,7 +34,7 @@ class FoxTruyen :
 
     override val lang = "vi"
 
-    private val defaultBaseUrl = "https://foxtruyen.com"
+    private val defaultBaseUrl = "https://foxtruyen2.com"
 
     override val supportsLatest = true
 
@@ -376,26 +376,12 @@ class FoxTruyen :
         }.let(screen::addPreference)
     }
 
-    private fun requestBaseUrl(): String = getOverrideBaseUrlOrNull() ?: resolveBaseUrl()
+    private fun requestBaseUrl(): String = getOverrideBaseUrlOrNull() ?: defaultBaseUrl
 
     private fun getOverrideBaseUrlOrNull(): String? = preferences.getString(BASE_URL_PREF, null)
         ?.trim()
         ?.trimEnd('/')
         ?.takeUnless { it.isBlank() || isGeneratedBaseUrl(it) }
-
-    private fun resolveBaseUrl(): String {
-        runCatching {
-            client.newCall(GET(defaultBaseUrl, headersFor(defaultBaseUrl))).execute().use { response ->
-                val responseUrl = response.request.url
-                val resolvedUrl = "${responseUrl.scheme}://${responseUrl.host}".trimEnd('/')
-                if (resolvedUrl.contains("foxtruyen", ignoreCase = true)) {
-                    return resolvedUrl
-                }
-            }
-        }.getOrThrow()
-
-        throw IllegalStateException("Could not resolve FoxTruyen domain from $defaultBaseUrl")
-    }
 
     private fun headersFor(url: String): Headers = headersBuilder()
         .set("Referer", "$url/")
