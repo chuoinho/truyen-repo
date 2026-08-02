@@ -179,7 +179,7 @@ class FoxTruyen :
     // Chapters
     override fun chapterListParse(response: Response): List<SChapter> {
         val document = response.asJsoup()
-        return document.select("ul.list_chap > li.item_chap").mapNotNull { element ->
+        return document.select("#fx-chap-list > li.fx-chap-item, ul.list_chap > li.item_chap").mapNotNull { element ->
             val linkElement = element.selectFirst("a[href]") ?: return@mapNotNull null
             val href = linkElement.absUrl("href").ifBlank { linkElement.attr("href") }
                 .takeIf { it.isNotBlank() }
@@ -188,7 +188,11 @@ class FoxTruyen :
             SChapter.create().apply {
                 setUrlWithoutDomain(href)
                 name = linkElement.text()
-                date_upload = dateFormat.tryParse(element.select("span.cl99").text().trim())
+                date_upload = dateFormat.tryParse(
+                    element.selectFirst(".fx-chap-item__date, span.cl99")
+                        ?.text()
+                        ?.trim(),
+                )
             }
         }
     }
