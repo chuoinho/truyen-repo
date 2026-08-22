@@ -23,7 +23,7 @@ import java.util.TimeZone
 class ZetTruyen : HttpSource() {
     override val name = "ZetTruyen"
     override val lang = "vi"
-    override val baseUrl = "https://www.zettruyen.homes"
+    override val baseUrl = "https://www.zettruyen.work"
     override val supportsLatest = true
 
     override val client = network.client.newBuilder()
@@ -57,7 +57,7 @@ class ZetTruyen : HttpSource() {
     private fun mangaFromElement(element: Element) = SManga.create().apply {
         setUrlWithoutDomain(element.absUrl("href"))
         title = element.selectFirst("span.line-clamp-2")!!.text()
-        thumbnail_url = element.selectFirst("img")?.absUrl("src")
+        thumbnail_url = element.selectFirst("img")?.absUrl("src")?.useWorkingImageCdn()
     }
 
     // ============================== Latest ================================
@@ -148,7 +148,7 @@ class ZetTruyen : HttpSource() {
         val document = response.asJsoup()
         return SManga.create().apply {
             title = document.selectFirst("h1")!!.text()
-            thumbnail_url = document.selectFirst("img[src*=/thumb/]")?.absUrl("src")
+            thumbnail_url = document.selectFirst("img[src*=/thumb/]")?.absUrl("src")?.useWorkingImageCdn()
             author = document.getInfoValue("Tác giả")
             status = parseStatus(document.getInfoValue("Trạng thái"))
             genre = document.getGenres()
@@ -252,7 +252,11 @@ class ZetTruyen : HttpSource() {
         return GET(page.imageUrl!!, imageHeaders)
     }
 
+    private fun String.useWorkingImageCdn(): String = replace(BROKEN_IMAGE_CDN, WORKING_IMAGE_CDN)
+
     companion object {
+        private const val BROKEN_IMAGE_CDN = "https://cdn3.zetimage.com/"
+        private const val WORKING_IMAGE_CDN = "https://cdn2.zetimage.com/"
         private val WHITESPACE_REGEX = Regex("\\s+")
     }
 }

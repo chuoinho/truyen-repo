@@ -158,6 +158,14 @@ class TopTruyen :
         return GET(currentBaseUrl + chapter.url, requestHeaders(currentBaseUrl))
     }
 
+    override fun imageRequest(page: Page): Request {
+        val currentBaseUrl = requestBaseUrl()
+        val imageHeaders = requestHeaders(currentBaseUrl).newBuilder()
+            .set("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+            .build()
+        return GET(page.imageUrl!!, imageHeaders)
+    }
+
     protected override fun genresRequest(): Request {
         val currentBaseUrl = requestBaseUrl()
         return GET("$currentBaseUrl/$searchPath", requestHeaders(currentBaseUrl))
