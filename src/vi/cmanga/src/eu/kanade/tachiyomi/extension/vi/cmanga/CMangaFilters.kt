@@ -3,8 +3,8 @@ package eu.kanade.tachiyomi.extension.vi.cmanga
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 
-fun getFilters(): FilterList = FilterList(
-    GenreFilter(getGenreList()),
+fun getFilters(genres: List<Genre> = getGenreList()): FilterList = FilterList(
+    GenreFilter(genres),
     TeamFilter(),
     MinChapterFilter(),
     SortFilter(),
@@ -30,7 +30,7 @@ open class UriPartFilter(displayName: String, private val options: Array<Pair<St
     fun toUriPart(): String = options[state].second
 }
 
-private fun getGenreList() = listOf(
+fun getGenreList() = listOf(
     Genre("romance", "romance"),
     Genre("comedy", "comedy"),
     Genre("action", "action"),

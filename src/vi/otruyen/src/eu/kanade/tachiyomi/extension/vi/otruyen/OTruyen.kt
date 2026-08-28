@@ -20,8 +20,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import kotlin.collections.flatMap
-import kotlin.collections.map
 
 class OTruyen : HttpSource() {
 
@@ -31,41 +29,37 @@ class OTruyen : HttpSource() {
 
     override val supportsLatest: Boolean = true
 
-    private val domainName = "otruyen"
+    override val baseUrl: String = "https://otruyen.cc"
 
-    override val baseUrl: String = "https://$domainName.cc"
+    private val apiUrl = "https://otruyenapi.com/v1/api"
 
-    private val domainApi = "${domainName}api.com"
+    private val legacyCdnUrl = "https://sv1.otruyencdn.com"
 
-    private val apiUrl = "https://$domainApi/v1/api"
-
-    private val cdnUrl = "https://sv1.${domainName}cdn.com"
-
-    private val imgUrl = "https://img.$domainApi/uploads/comics"
+    private val imgUrl = "https://img.otruyenapi.com/uploads/comics"
 
     override val client: OkHttpClient = network.cloudflareClient.newBuilder()
         .rateLimit(3)
         .build()
 
     override fun headersBuilder(): Headers.Builder = super.headersBuilder()
+        .add("Accept", "application/json")
         .add("Referer", "$baseUrl/")
 
-    override fun latestUpdatesRequest(page: Int): Request = GET("$apiUrl/danh-sach/truyen-moi?page=$page", headers)
+    override fun latestUpdatesRequest(page: Int): Request = GET(apiUrl.buildApiUrl("danh-sach", "truyen-moi", page = page), headers)
 
-    override fun latestUpdatesParse(response: Response): MangasPage {
+    override fun latestUpdatesParse(response: Response): MangasPage = listingParse(response)
+
+    override fun popularMangaRequest(page: Int): Request = GET(apiUrl.buildApiUrl("danh-sach", "hoan-thanh", page = page), headers)
+
+    override fun popularMangaParse(response: Response): MangasPage = listingParse(response)
+
+    private fun listingParse(response: Response): MangasPage {
         val res = response.parseAs<DataDto<ListingData>>()
-        val pagination = res.data.params.pagination
-        val totalPages = (pagination.totalItems + pagination.totalItemsPerPage - 1) / pagination.totalItemsPerPage
         val manga = res.data.items.map { it.toSManga(imgUrl) }
-        val hasNextPage = pagination.currentPage < totalPages
-        return MangasPage(manga, hasNextPage)
+        return MangasPage(manga, res.data.hasNextPage())
     }
 
-    override fun popularMangaRequest(page: Int): Request = GET("$apiUrl/danh-sach/hoan-thanh?page=$page", headers)
-
-    override fun popularMangaParse(response: Response) = latestUpdatesParse(response)
-
-    override fun mangaDetailsRequest(manga: SManga): Request = GET("$apiUrl/truyen-tranh/${manga.url}", headers)
+    override fun mangaDetailsRequest(manga: SManga): Request = GET(apiUrl.buildApiUrl("truyen-tranh", manga.url), headers)
 
     override fun mangaDetailsParse(response: Response): SManga {
         val res = response.parseAs<DataDto<EntryData>>()
@@ -78,79 +72,83 @@ class OTruyen : HttpSource() {
 
     override fun chapterListParse(response: Response): List<SChapter> {
         val res = response.parseAs<DataDto<EntryData>>()
-        val mangaUrl = res.data.item.slug
-        val date = res.data.item.updatedAt
-        return res.data.item.chapters
-            .flatMap { server -> server.serverData.map { it.toSChapter(date, mangaUrl) } }
+        val entry = res.data.item
+        return entry.chapters
+            .flatMap { server -> server.serverData.map { it.toSChapter(entry.updatedAt, entry.slug) } }
             .sortedByDescending { it.chapter_number }
     }
 
-    override fun getChapterUrl(chapter: SChapter): String {
-        val mangaUrl = chapter.url.substringAfter(":")
-        return "$baseUrl/truyen-tranh/$mangaUrl"
+    override fun getChapterUrl(chapter: SChapter): String = chapter.url.toChapterWebUrl(baseUrl)
+
+    override fun pageListRequest(chapter: SChapter): Request = GET(chapter.url.toChapterApiUrl(legacyCdnUrl), headers)
+
+    override fun pageListParse(response: Response): List<Page> {
+        if (!response.isSuccessful) {
+            throw Exception("OTruyen chapter CDN HTTP ${response.code}; du lieu cua nguon hien khong kha dung")
+        }
+        val pages = response.parseAs<DataDto<PageDto>>().data.toPage()
+        if (pages.isEmpty()) throw Exception("OTruyen tra ve chapter khong co anh")
+        return pages
+    }
+
+    override fun imageRequest(page: Page): Request {
+        val referer = page.url.takeIf { it.isNotBlank() } ?: "$baseUrl/"
+        val imageHeaders = headers.newBuilder()
+            .set("Referer", referer)
+            .set("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+            .build()
+        return GET(page.imageUrl!!, imageHeaders)
     }
 
     override fun imageUrlParse(response: Response): String = throw UnsupportedOperationException()
 
-    override fun pageListRequest(chapter: SChapter): Request {
-        val chapterId = chapter.url.substringBefore(":")
-        return GET("$cdnUrl/v1/api/chapter/$chapterId", headers)
-    }
-
-    override fun pageListParse(response: Response): List<Page> {
-        val res = response.parseAs<DataDto<PageDto>>()
-        return res.data.toPage()
-    }
-
-    override fun searchMangaParse(response: Response) = latestUpdatesParse(response)
-
     override fun searchMangaRequest(page: Int, query: String, filters: FilterList): Request {
-        val (segments, params) = when {
-            query.isNotBlank() -> {
-                listOf("tim-kiem") to mapOf("keyword" to query)
-            }
+        val genre = filters.filterIsInstance<GenreList>().firstOrNull()?.selected
+        val status = filters.filterIsInstance<StatusList>().firstOrNull()?.selected ?: StatusList.DEFAULT
 
-            filters.filterIsInstance<GenreList>().isNotEmpty() -> {
-                val genre = filters.filterIsInstance<GenreList>().first()
-                listOf("the-loai", genre.values[genre.state].slug) to emptyMap()
-            }
-
-            filters.filterIsInstance<GenreList>().isEmpty() -> {
-                val status = filters.filterIsInstance<StatusList>().first()
-                listOf("danh-sach", status.values[status.state].slug) to emptyMap()
-            }
-
-            else -> {
-                listOf("danh-sach", "dang-phat-hanh") to emptyMap()
-            }
+        val url = when {
+            query.isNotBlank() -> apiUrl.buildApiUrl(
+                "tim-kiem",
+                page = page,
+                queryParams = mapOf("keyword" to query),
+            )
+            genre != null && genre.slug.isNotBlank() -> apiUrl.buildApiUrl("the-loai", genre.slug, page = page)
+            else -> apiUrl.buildApiUrl("danh-sach", status.slug, page = page)
         }
-
-        val url = apiUrl.toHttpUrl().newBuilder().apply {
-            segments.forEach { addPathSegment(it) }
-            addQueryParameter("page", "$page")
-            params.forEach { (k, v) -> addQueryParameter(k, v) }
-        }.build()
 
         return GET(url, headers)
     }
 
-    private fun genresRequest(): Request = GET("$apiUrl/the-loai", headers)
+    override fun searchMangaParse(response: Response): MangasPage = listingParse(response)
 
-    private fun parseGenres(response: Response): List<Pair<String, String>> = response.parseAs<DataDto<GenresData>>().data.items.map { Pair(it.slug, it.name) }
+    private fun genresRequest(): Request = GET(apiUrl.buildApiUrl("the-loai"), headers)
 
-    private var genreList: List<Pair<String, String>> = emptyList()
+    private fun parseGenres(response: Response): List<SelectOption> = response.parseAs<DataDto<GenresData>>()
+        .data
+        .items
+        .mapNotNull { item ->
+            if (item.slug.isBlank() || item.name.isBlank()) {
+                null
+            } else {
+                SelectOption(item.name, item.slug)
+            }
+        }
+
+    private var genreList: List<SelectOption> = emptyList()
 
     private var fetchGenresAttempts: Int = 0
+
     private fun fetchGenres() {
+        if (genreList.isNotEmpty() || fetchGenresAttempts >= 3) return
+
+        fetchGenresAttempts++
         launchIO {
             try {
                 client.newCall(genresRequest()).await()
                     .use { parseGenres(it) }
                     .takeIf { it.isNotEmpty() }
-                    ?.also { genreList = it }
+                    ?.also { genreList = listOf(SelectOption("Tất cả", "")) + it }
             } catch (_: Exception) {
-            } finally {
-                fetchGenresAttempts++
             }
         }
     }
@@ -159,43 +157,55 @@ class OTruyen : HttpSource() {
 
     private fun launchIO(block: suspend () -> Unit) = scope.launch { block() }
 
-    private class GenreList(name: String, pairs: List<Pair<String, String>>) : GenresFilter(name, pairs)
-
-    private class StatusList :
-        Filter.Select<Genre>(
-            "Trạng thái",
-            arrayOf(
-                Genre("Mới nhất", "truyen-moi"),
-                Genre("Đang phát hành", "dang-phat-hanh"),
-                Genre("Hoàn thành", "hoan-thanh"),
-                Genre("Sắp ra mắt", "sap-ra-mat"),
-            ),
-        )
-
-    private open class GenresFilter(title: String, pairs: List<Pair<String, String>>) :
-        Filter.Select<Genre>(
-            title,
-            pairs.map { Genre(it.second, it.first) }.toTypedArray(),
-        )
-
-    private class Genre(val name: String, val slug: String) {
-        override fun toString() = name
-    }
-
     override fun getFilterList(): FilterList {
         fetchGenres()
         return if (genreList.isEmpty()) {
             FilterList(
-                Filter.Header("Nhấn 'Làm mới' để hiển thị thể loại"),
-                Filter.Header("Hiển thị thể loại sẽ ẩn danh sách trạng thái vì không dùng chung được"),
-                Filter.Header("Không dùng chung được với tìm kiếm bằng tên"),
+                Filter.Header("Nhấn 'Làm mới' để tải thể loại từ OTruyen API"),
+                Filter.Header("Khi tìm theo tên, các bộ lọc bên dưới sẽ bị bỏ qua"),
                 StatusList(),
             )
         } else {
             FilterList(
-                Filter.Header("Không dùng chung được với tìm kiếm bằng tên"),
+                Filter.Header("Khi tìm theo tên, các bộ lọc bên dưới sẽ bị bỏ qua"),
+                StatusList(),
                 GenreList("Thể loại", genreList),
             )
         }
+    }
+
+    private fun String.buildApiUrl(
+        vararg segments: String,
+        page: Int? = null,
+        queryParams: Map<String, String> = emptyMap(),
+    ): String = toHttpUrl().newBuilder().apply {
+        segments.filter { it.isNotBlank() }.forEach { addPathSegment(it) }
+        if (page != null) {
+            addQueryParameter("page", page.toString())
+        }
+        queryParams.forEach { (key, value) -> addQueryParameter(key, value) }
+    }.build().toString()
+
+    private class GenreList(name: String, options: List<SelectOption>) : Filter.Select<SelectOption>(name, options.toTypedArray()) {
+        val selected: SelectOption get() = values[state]
+    }
+
+    private class StatusList : Filter.Select<SelectOption>("Trạng thái", OPTIONS) {
+        val selected: SelectOption get() = values[state]
+
+        companion object {
+            val DEFAULT = SelectOption("Truyện mới", "truyen-moi")
+
+            private val OPTIONS = arrayOf(
+                DEFAULT,
+                SelectOption("Đang phát hành", "dang-phat-hanh"),
+                SelectOption("Hoàn thành", "hoan-thanh"),
+                SelectOption("Sắp ra mắt", "sap-ra-mat"),
+            )
+        }
+    }
+
+    private class SelectOption(val name: String, val slug: String) {
+        override fun toString(): String = name
     }
 }

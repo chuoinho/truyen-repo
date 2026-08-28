@@ -20,7 +20,7 @@ import java.util.TimeZone
 class DocTruyen3Q :
     WPComics(
         "DocTruyen3Q",
-        "https://doctruyen3qui14.pro",
+        "https://doctruyen3qui21.com",
         "vi",
         dateFormat = SimpleDateFormat("dd-MM-yyyy", Locale.ROOT).apply {
             timeZone = TimeZone.getTimeZone("Asia/Ho_Chi_Minh")
@@ -39,8 +39,17 @@ class DocTruyen3Q :
 
     override fun pageListParse(response: Response): List<Page> = response.asJsoup().select("div.page-chapter[id] img").mapIndexed { index, element ->
         val rawUrl = element.attr("abs:src").ifEmpty { element.attr("abs:data-src") }
-        Page(index, imageUrl = rawUrl)
+        Page(index, response.request.url.toString(), rawUrl)
     }.distinctBy { it.imageUrl }
+
+    override fun imageRequest(page: Page): Request {
+        val referer = page.url.takeIf { it.isNotBlank() } ?: "${requestBaseUrl()}/"
+        val imageHeaders = headers.newBuilder()
+            .set("Referer", referer)
+            .set("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8")
+            .build()
+        return GET(page.imageUrl!!, imageHeaders)
+    }
 
     override fun popularMangaSelector() = "div.item-manga div.item"
 
@@ -181,7 +190,7 @@ class DocTruyen3Q :
 
     companion object {
         private const val MANGA_LINK_SELECTOR = "h3 a[href], a[href*=/truyen-tranh/]:not(.chapter):not(.slide-chap)"
-        private const val LINK_SOURCE_URL = "https://doctruyen3qui14.pro/"
-        private const val LINK_SOURCE_HOST = "doctruyen3qui14.pro"
+        private const val LINK_SOURCE_URL = "https://doctruyen3qui21.com/"
+        private const val LINK_SOURCE_HOST = "doctruyen3qui21.com"
     }
 }

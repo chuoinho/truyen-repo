@@ -17,13 +17,19 @@ import keiyoushi.utils.firstInstanceOrNull
 import keiyoushi.utils.getPreferences
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.tryParse
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
+import java.io.IOException
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
@@ -38,26 +44,36 @@ class CManga :
 
     override val lang = "vi"
 
-    private val defaultBaseUrl = "https://cmangax16.com"
+    private val defaultBaseUrl = "https://cmanga.net"
 
-    override val baseUrl get() = getPrefBaseUrl()
+    private val domainResolverUrl = "https://cmangapi.com"
+
+    private val fallbackBaseUrl = "https://cmangax18.com"
+
+    override val baseUrl by lazy { getPrefBaseUrl() }
 
     override val supportsLatest = true
 
-    private val preferences: SharedPreferences = getPreferences {
-        getString(DEFAULT_BASE_URL_PREF, null).let { prefDefaultBaseUrl ->
-            if (prefDefaultBaseUrl != defaultBaseUrl) {
-                edit()
-                    .putString(BASE_URL_PREF, defaultBaseUrl)
-                    .putString(DEFAULT_BASE_URL_PREF, defaultBaseUrl)
-                    .apply()
-            }
-        }
-    }
+    private val preferences: SharedPreferences = getPreferences()
 
     override val client = network.cloudflareClient.newBuilder()
+        .addInterceptor { chain ->
+            val response = chain.proceed(chain.request())
+            val isApiRequest = chain.request().url.encodedPath.startsWith("/api/")
+            val isMaintenanceResponse = response.code == 404 &&
+                response.header("Content-Type").orEmpty().contains("text/html", ignoreCase = true)
+            if (isApiRequest && isMaintenanceResponse) {
+                response.close()
+                throw IOException("CManga dang bao tri he thong va tam tat API. Vui long thu lai sau.")
+            }
+            response
+        }
         .rateLimit(5)
         .build()
+
+    private var genreList: List<Genre> = emptyList()
+
+    private var fetchGenresAttempts = 0
 
     // Strip "wv" from User-Agent so Google login works in this source.
     // Google deny login when User-Agent contains the WebView token.
@@ -77,7 +93,7 @@ class CManga :
         val url = "$baseUrl/api/home_album_list".toHttpUrl().newBuilder()
             .addQueryParameter("file", SOURCE_FILE)
             .addQueryParameter("type", "hot")
-            .addQueryParameter("sort", DEFAULT_SORT)
+            .addQueryParameter("sort", POPULAR_SORT)
             .addQueryParameter("tag", "")
             .addQueryParameter("limit", PAGE_SIZE.toString())
             .addQueryParameter("page", page.toString())
@@ -466,7 +482,63 @@ class CManga :
 
     // ============================== Settings ==============================
 
-    override fun getFilterList(): FilterList = getFilters()
+    override fun getFilterList(): FilterList {
+        fetchGenres()
+        return getFilters(genreList.ifEmpty { getGenreList() })
+    }
+
+    private fun fetchGenres() {
+        if (genreList.isNotEmpty() || fetchGenresAttempts >= 3) return
+        fetchGenresAttempts++
+
+        runCatching {
+            client.newCall(GET("$baseUrl/api/data?data=album", headers)).execute().use { response ->
+                val genresByValue = linkedMapOf<String, Genre>()
+                getGenreList().forEach { genre ->
+                    genresByValue[genre.value.lowercase(Locale.ROOT)] = genre
+                }
+
+                response.parseAs<JsonObject>()["data"]
+                    .collectAlbumTags()
+                    .mapNotNull { tag ->
+                        tag.replace(HORIZONTAL_SPACE_REGEX, " ")
+                            .trim()
+                            .takeIf { it.isNotBlank() }
+                    }
+                    .distinctBy { it.lowercase(Locale.ROOT) }
+                    .filterNot { it.lowercase(Locale.ROOT) in DYNAMIC_TAG_BLACKLIST }
+                    .forEach { tag ->
+                        genresByValue.putIfAbsent(tag.lowercase(Locale.ROOT), Genre(tag, tag))
+                    }
+
+                genreList = genresByValue.values.toList()
+            }
+        }
+    }
+
+    private fun JsonElement?.collectAlbumTags(): Sequence<String> = sequence {
+        when (val element = this@collectAlbumTags) {
+            is JsonArray -> element.forEach { yieldAll(it.collectAlbumTags()) }
+            is JsonObject -> {
+                val info = element["info"]
+                when (info) {
+                    is JsonObject -> yieldAll(info["tags"].collectTagStrings())
+                    is JsonPrimitive -> parseAlbumInfo(info.contentOrNull)?.tags?.forEach { yield(it) }
+                    else -> {}
+                }
+                element.values.forEach { yieldAll(it.collectAlbumTags()) }
+            }
+            else -> {}
+        }
+    }
+
+    private fun JsonElement?.collectTagStrings(): Sequence<String> = sequence {
+        when (val element = this@collectTagStrings) {
+            is JsonArray -> element.forEach { yieldAll(it.collectTagStrings()) }
+            is JsonPrimitive -> element.contentOrNull?.let { yield(it) }
+            else -> {}
+        }
+    }
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
         EditTextPreference(screen.context).apply {
@@ -479,10 +551,64 @@ class CManga :
         }.let(screen::addPreference)
     }
 
-    private fun getPrefBaseUrl(): String = preferences.getString(BASE_URL_PREF, defaultBaseUrl)!!
+    private fun getPrefBaseUrl(): String {
+        val overrideBaseUrl = preferences.getString(BASE_URL_PREF, null)
+            ?.trim()
+            ?.trimEnd('/')
+
+        return if (overrideBaseUrl.isNullOrBlank() || isGeneratedBaseUrl(overrideBaseUrl)) {
+            resolveBaseUrl()
+        } else {
+            overrideBaseUrl
+        }
+    }
+
+    private fun resolveBaseUrl(): String {
+        for (candidate in listOf(defaultBaseUrl, domainResolverUrl, fallbackBaseUrl)) {
+            runCatching {
+                client.newCall(GET(candidate, resolveHeaders(candidate))).execute().use { response ->
+                    val responseUrl = response.request.url
+                    val resolvedUrl = "${responseUrl.scheme}://${responseUrl.host}".trimEnd('/')
+                    if (resolvedUrl.contains("cmanga", ignoreCase = true)) {
+                        return resolvedUrl
+                    }
+
+                    val canonicalElement: Element? = response.asJsoup()
+                        .selectFirst("link[rel=canonical], meta[property=og:url]")
+                    val canonicalRawUrl: String? = canonicalElement?.let { element ->
+                        val href = element.attr("href")
+                        val content = element.attr("content")
+                        href.takeIf { it.isNotBlank() } ?: content.takeIf { it.isNotBlank() }
+                    }
+                    val canonicalUrl: String? = canonicalRawUrl?.let { rawUrl ->
+                        runCatching {
+                            val httpUrl = rawUrl.toHttpUrl()
+                            "${httpUrl.scheme}://${httpUrl.host}"
+                        }.getOrNull()
+                    }
+
+                    if (!canonicalUrl.isNullOrBlank() && canonicalUrl.contains("cmanga", ignoreCase = true)) {
+                        return canonicalUrl
+                    }
+                }
+            }
+        }
+
+        return fallbackBaseUrl
+    }
+
+    private fun resolveHeaders(url: String): Headers = super.headersBuilder()
+        .add("Referer", "$url/")
+        .build()
+
+    private fun isGeneratedBaseUrl(url: String): Boolean {
+        if (url == defaultBaseUrl || url == domainResolverUrl) return true
+        return GENERATED_CMANGA_DOMAIN_REGEX.matches(url)
+    }
 
     companion object {
         private const val SOURCE_FILE = "image"
+        private const val POPULAR_SORT = "view_total"
         private const val DEFAULT_SORT = "update"
         private const val PAGE_SIZE = 20
         private const val CHAPTER_PAGE_SIZE = 50
@@ -497,6 +623,14 @@ class CManga :
         private val MULTI_NEWLINE_REGEX = Regex("\\n{2,}")
         private val XEM_THEM_REGEX = Regex("""\.\.\.\s*Xem thêm""", RegexOption.IGNORE_CASE)
         private val AN_BOT_REGEX = Regex("""Ẩn bớt""", RegexOption.IGNORE_CASE)
+        private val DYNAMIC_TAG_BLACKLIST = setOf(
+            "tạp chí truyện tranh",
+            "truyện siêu hay",
+            "truyện top",
+            "truyện tranh",
+            "truyện tranh hot",
+            "vip",
+        )
 
         private val DATE_FORMAT by lazy {
             SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).apply {
@@ -509,6 +643,7 @@ class CManga :
         private const val BASE_URL_PREF_TITLE = "Ghi đè URL cơ sở"
         private const val BASE_URL_PREF_SUMMARY = "Dành cho sử dụng tạm thời, cập nhật tiện ích sẽ xóa cài đặt."
         private const val USER_SECURITY_COOKIE = "user_security"
+        private val GENERATED_CMANGA_DOMAIN_REGEX = Regex("""https://cmangax\d+\.com""")
 
         private val REDUNDANT_CHAPTER_PREFIXES = listOf("chapter", "chap", "chương", "chuong")
     }
