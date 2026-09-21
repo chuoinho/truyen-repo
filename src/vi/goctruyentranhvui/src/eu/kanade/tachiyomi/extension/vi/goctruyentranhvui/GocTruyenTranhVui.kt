@@ -57,6 +57,9 @@ class GocTruyenTranhVui :
     @Volatile
     private var lastWebSessionRefresh = 0L
 
+    @Volatile
+    private var cachedWebViewUserAgent: String? = null
+
     override val client: OkHttpClient = network.cloudflareClient.newBuilder()
         .addInterceptor { chain ->
             val request = chain.request()
@@ -71,7 +74,33 @@ class GocTruyenTranhVui :
                     .build()
             }
 
-            chain.proceed(newRequest)
+            val response = chain.proceed(newRequest)
+            if (
+                response.code !in CLOUDFLARE_RETRY_CODES ||
+                request.header(CLOUDFLARE_RETRY_HEADER) != null ||
+                !GOC_DOMAIN_REGEX.matches(request.url.host)
+            ) {
+                return@addInterceptor response
+            }
+
+            response.close()
+            val retryBaseUrl = request.url.toCleanBaseUrl()
+            refreshWebSessionIfNeeded(retryBaseUrl, force = true)
+            val refreshedCookie = runCatching {
+                CookieManager.getInstance().getCookie("$retryBaseUrl/")
+            }.getOrNull()
+
+            chain.proceed(
+                request.newBuilder()
+                    .header(CLOUDFLARE_RETRY_HEADER, "1")
+                    .apply {
+                        if (!refreshedCookie.isNullOrBlank()) {
+                            header("Cookie", refreshedCookie)
+                        }
+                        cachedWebViewUserAgent?.let { header("User-Agent", it) }
+                    }
+                    .build(),
+            )
         }
         .rateLimit(3)
         .build()
@@ -89,12 +118,8 @@ class GocTruyenTranhVui :
         .add("Sec-Fetch-User", "?1")
         .add("Upgrade-Insecure-Requests", "1")
         .apply {
-            build()["user-agent"]?.let { userAgent ->
-                set("user-agent", removeWebViewToken(userAgent))
-            }
+            cachedWebViewUserAgent?.let { set("User-Agent", it) }
         }
-
-    private fun removeWebViewToken(userAgent: String): String = userAgent.replace(WEBVIEW_TOKEN_REGEX, ")")
 
     private fun headersFor(currentBaseUrl: String): Headers = headersBuilder()
         .set("Referer", "$currentBaseUrl/")
@@ -182,6 +207,13 @@ class GocTruyenTranhVui :
         return "$baseUrl/truyen/$slug/chuong-$numberChapter"
     }
 
+    private fun chapterWebUrl(chapter: SChapter, currentBaseUrl: String): String {
+        val url = chapter.url
+        val slug = url.substringAfter("/truyen/").substringBefore("/chuong-")
+        val numberChapter = url.substringAfter("/chuong-").substringBefore("#")
+        return "$currentBaseUrl/truyen/$slug/chuong-$numberChapter"
+    }
+
     override fun mangaDetailsRequest(manga: SManga): Request {
         val currentBaseUrl = requestBaseUrl()
         return GET(mangaWebUrl(manga, currentBaseUrl), headersFor(currentBaseUrl))
@@ -218,6 +250,19 @@ class GocTruyenTranhVui :
             .build()
 
         return POST("$currentBaseUrl/api/chapter/loadAll", pageHeadersFor(currentBaseUrl), body)
+    }
+
+    override fun fetchPageList(chapter: SChapter): Observable<List<Page>> {
+        val currentBaseUrl = requestBaseUrl()
+        return refreshSession().flatMap {
+            client.newCall(GET(chapterWebUrl(chapter, currentBaseUrl), headersFor(currentBaseUrl)))
+                .asObservableSuccess()
+                .flatMap {
+                    client.newCall(pageListRequest(chapter))
+                        .asObservableSuccess()
+                        .map(::pageListParse)
+                }
+        }
     }
 
     override fun pageListParse(response: Response): List<Page> {
@@ -268,19 +313,24 @@ class GocTruyenTranhVui :
                 javaScriptEnabled = true
                 domStorageEnabled = true
                 databaseEnabled = true
-                blockNetworkImage = true
+                blockNetworkImage = false
+                cachedWebViewUserAgent = userAgentString
             }
+            CookieManager.getInstance().setAcceptCookie(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(webview, true)
             webview.webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
-                    view!!.evaluateJavascript("window.localStorage.getItem('Authorization')") { token ->
-                        cachedToken = token.takeUnless { it == "null" }?.removeSurrounding("\"")
-                        cachedTokenBaseUrl = currentBaseUrl
-                        latch.countDown()
-                        webview.destroy()
-                    }
+                    handler.postDelayed({
+                        view!!.evaluateJavascript("window.localStorage.getItem('Authorization')") { token ->
+                            cachedToken = token.takeUnless { it == "null" }?.removeSurrounding("\"")
+                            cachedTokenBaseUrl = currentBaseUrl
+                            latch.countDown()
+                            webview.destroy()
+                        }
+                    }, WEB_SESSION_SETTLE_MS)
                 }
             }
-            webview.loadDataWithBaseURL(currentBaseUrl, " ", "text/html", "UTF-8", null)
+            webview.loadUrl("$currentBaseUrl/trang-chu")
         }
 
         latch.await(10, TimeUnit.SECONDS)
@@ -329,9 +379,9 @@ class GocTruyenTranhVui :
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun refreshWebSessionIfNeeded(currentBaseUrl: String) {
+    private fun refreshWebSessionIfNeeded(currentBaseUrl: String, force: Boolean = false) {
         val now = System.currentTimeMillis()
-        if (hasWebSessionCookie(currentBaseUrl) && now - lastWebSessionRefresh < SESSION_REFRESH_INTERVAL_MS) return
+        if (!force && hasWebSessionCookie(currentBaseUrl) && now - lastWebSessionRefresh < SESSION_REFRESH_INTERVAL_MS) return
 
         val handler = Handler(Looper.getMainLooper())
         val latch = CountDownLatch(1)
@@ -353,8 +403,11 @@ class GocTruyenTranhVui :
                     javaScriptEnabled = true
                     domStorageEnabled = true
                     databaseEnabled = true
-                    blockNetworkImage = true
+                    blockNetworkImage = false
+                    cachedWebViewUserAgent = userAgentString
                 }
+                CookieManager.getInstance().setAcceptCookie(true)
+                CookieManager.getInstance().setAcceptThirdPartyCookies(webview, true)
                 webview.webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, url: String?) {
                         handler.postDelayed({ complete() }, WEB_SESSION_SETTLE_MS)
@@ -543,15 +596,21 @@ class GocTruyenTranhVui :
         .trimEnd('/')
 
     companion object {
-        private const val LINK_PAGE_URL = "https://goctruyentranhvui30.com"
-        private const val LINK_PAGE_HOST = "goctruyentranhvui30.com"
-        private val STALE_BASE_URLS = setOf("https://goctruyentranhvui23.com")
+        private const val LINK_PAGE_URL = "https://goctruyentranhvui41.com"
+        private const val LINK_PAGE_HOST = "goctruyentranhvui41.com"
+        private val STALE_BASE_URLS = setOf(
+            "https://goctruyentranhvui23.com",
+            "https://goctruyentranhvui30.com",
+            "https://goctruyentranhvui31.com",
+        )
         private const val LINK_RESOLVE_TIMEOUT_SECONDS = 45L
         private val LINK_RESOLVE_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(LINK_RESOLVE_TIMEOUT_SECONDS)
         private const val SESSION_REFRESH_INTERVAL_MS = 30 * 60 * 1000L
-        private const val WEB_SESSION_SETTLE_MS = 1500L
-        private const val WEB_SESSION_TIMEOUT_SECONDS = 12L
+        private const val WEB_SESSION_SETTLE_MS = 8000L
+        private const val WEB_SESSION_TIMEOUT_SECONDS = 35L
         private val WEB_SESSION_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(WEB_SESSION_TIMEOUT_SECONDS)
+        private const val CLOUDFLARE_RETRY_HEADER = "X-GTT-CF-Retry"
+        private val CLOUDFLARE_RETRY_CODES = setOf(403, 503)
         private const val BASE_URL_PREF_TITLE = "Ghi de URL co so"
         private const val BASE_URL_PREF = "overrideBaseUrl"
         private const val BASE_URL_PREF_SUMMARY =
@@ -561,6 +620,5 @@ class GocTruyenTranhVui :
         private val GOC_DOMAIN_REGEX = Regex("""^(www\.)?goctruyentranhvui\d+\.com$""")
         private val GOC_URL_REGEX = Regex("""https?:(?:\\?/|/){2}(?:www\.)?goctruyentranhvui\d+\.com(?:/[^"'\s<>]*)?""")
         private val REFRESH_URL_REGEX = Regex("""url=['"]?([^'";]+)""", RegexOption.IGNORE_CASE)
-        private val WEBVIEW_TOKEN_REGEX = Regex(""";\s*wv\)""")
     }
 }

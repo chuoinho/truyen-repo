@@ -36,16 +36,18 @@ class TruyenQQ :
 
     override val lang: String = "vi"
 
-    private val defaultBaseUrl = "https://truyenqqno.com"
+    private val defaultBaseUrl = "https://truyenqqko.com"
 
     override val supportsLatest: Boolean = true
 
     private val preferences: SharedPreferences = getPreferences()
 
+    private val resolvedBaseUrl by lazy { resolveBaseUrl() }
+
     override val baseUrl by lazy { getPrefBaseUrl() }
 
     override val client: OkHttpClient = network.cloudflareClient.newBuilder()
-        .rateLimitHost(baseUrl.toHttpUrl(), 1, 2, TimeUnit.SECONDS)
+        .rateLimitHost(defaultBaseUrl.toHttpUrl(), 1, 2, TimeUnit.SECONDS)
         .build()
 
     override fun headersBuilder(): Headers.Builder = super.headersBuilder().add("Referer", "$baseUrl/")
@@ -53,6 +55,10 @@ class TruyenQQ :
     private val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.ROOT).apply {
         timeZone = TimeZone.getTimeZone("Asia/Ho_Chi_Minh")
     }
+
+    private var genreList: List<Genre> = emptyList()
+
+    private var fetchGenresAttempts = 0
 
     // Trang html chứa popular
     override fun popularMangaRequest(page: Int): Request = GET("$baseUrl/truyen-yeu-thich" + if (page > 1) "/trang-$page" else "", headers)
@@ -165,14 +171,45 @@ class TruyenQQ :
     override fun imageUrlParse(response: Response): String = throw UnsupportedOperationException()
 
     // Filters
-    override fun getFilterList(): FilterList = FilterList(
-        Filter.Header("Không dùng chung với tìm kiếm bằng tên"),
-        CountryFilter(),
-        StatusFilter(),
-        ChapterCountFilter(),
-        SortByFilter(),
-        GenreList(getGenreList()),
-    )
+    override fun getFilterList(): FilterList {
+        fetchGenres()
+
+        return FilterList(
+            Filter.Header("Không dùng chung với tìm kiếm bằng tên"),
+            CountryFilter(),
+            StatusFilter(),
+            ChapterCountFilter(),
+            SortByFilter(),
+            GenreList(genreList.ifEmpty { getGenreList() }),
+        )
+    }
+
+    private fun fetchGenres() {
+        if (genreList.isNotEmpty() || fetchGenresAttempts >= 3) return
+        fetchGenresAttempts++
+
+        runCatching {
+            client.newCall(GET("$baseUrl/tim-kiem-nang-cao", headers)).execute().use { response ->
+                response.asJsoup()
+                    .select(".genre-item")
+                    .mapNotNull { element ->
+                        val id = element.selectFirst("[data-id]")
+                            ?.attr("data-id")
+                            ?.takeIf { it.isNotBlank() }
+                            ?: return@mapNotNull null
+                        val name = element.ownText()
+                            .ifBlank { element.text() }
+                            .cleanGenreName()
+                        if (name.isBlank()) null else Genre(name, id)
+                    }
+                    .distinctBy { it.id }
+                    .takeIf { it.isNotEmpty() }
+                    ?.also { genreList = it }
+            }
+        }
+    }
+
+    private fun String.cleanGenreName(): String = replace(WHITESPACE_REGEX, " ").trim()
 
     private class Genre(name: String, val id: String) : Filter.TriState(name) {
         override fun toString(): String = name
@@ -275,23 +312,32 @@ class TruyenQQ :
     // Preferences
     init {
         preferences.getString(DEFAULT_BASE_URL_PREF, null).let { prefDefaultBaseUrl ->
-            if (prefDefaultBaseUrl != defaultBaseUrl) {
+            if (prefDefaultBaseUrl != LINK_PAGE_URL) {
+                val prefBaseUrl = preferences.getString(BASE_URL_PREF, null)
                 preferences.edit()
-                    .putString(BASE_URL_PREF, defaultBaseUrl)
-                    .putString(DEFAULT_BASE_URL_PREF, defaultBaseUrl)
+                    .apply {
+                        if (prefBaseUrl.isNullOrBlank() ||
+                            prefBaseUrl == prefDefaultBaseUrl ||
+                            prefBaseUrl in AUTO_BASE_URL_PREFS
+                        ) {
+                            remove(BASE_URL_PREF)
+                        }
+                    }
+                    .putString(DEFAULT_BASE_URL_PREF, LINK_PAGE_URL)
                     .apply()
             }
         }
     }
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
+        val defaultUrl = getDefaultBaseUrl()
         EditTextPreference(screen.context).apply {
             key = BASE_URL_PREF
             title = BASE_URL_PREF_TITLE
             summary = BASE_URL_PREF_SUMMARY
-            setDefaultValue(defaultBaseUrl)
+            setDefaultValue(defaultUrl)
             dialogTitle = BASE_URL_PREF_TITLE
-            dialogMessage = "Default: $defaultBaseUrl"
+            dialogMessage = "Default: $defaultUrl"
 
             setOnPreferenceChangeListener { _, _ ->
                 Toast.makeText(screen.context, RESTART_APP, Toast.LENGTH_LONG).show()
@@ -300,13 +346,58 @@ class TruyenQQ :
         }.let(screen::addPreference)
     }
 
-    private fun getPrefBaseUrl(): String = preferences.getString(BASE_URL_PREF, defaultBaseUrl)!!
+    private fun getPrefBaseUrl(): String {
+        preferences.getString(BASE_URL_PREF, null)
+            ?.trimEnd('/')
+            ?.takeUnless { it.isBlank() }
+            ?.takeUnless { it in AUTO_BASE_URL_PREFS }
+            ?.let { return it }
+
+        return getDefaultBaseUrl()
+    }
+
+    private fun getDefaultBaseUrl(): String = runCatching { resolvedBaseUrl }
+        .getOrElse { preferences.getString(LAST_RESOLVED_BASE_URL_PREF, defaultBaseUrl)!! }
+
+    private fun resolveBaseUrl(): String {
+        network.cloudflareClient.newCall(GET(LINK_PAGE_URL)).execute().use { response ->
+            val link = response.asJsoup()
+                .select("a[href]")
+                .asSequence()
+                .mapNotNull { it.absUrl("href").takeUnless(String::isBlank) }
+                .mapNotNull { runCatching { it.toHttpUrl() }.getOrNull() }
+                .firstOrNull { it.host != LINK_PAGE_HOST && TRUYENQQ_DOMAIN_REGEX.matches(it.host) }
+                ?: throw IllegalStateException("Could not resolve TruyenQQ domain from $LINK_PAGE_URL")
+
+            return link.newBuilder()
+                .encodedPath("/")
+                .query(null)
+                .fragment(null)
+                .build()
+                .toString()
+                .trimEnd('/')
+                .also {
+                    preferences.edit()
+                        .putString(LAST_RESOLVED_BASE_URL_PREF, it)
+                        .apply()
+                }
+        }
+    }
 
     companion object {
         private const val DEFAULT_BASE_URL_PREF = "defaultBaseUrl"
+        private const val LAST_RESOLVED_BASE_URL_PREF = "lastResolvedBaseUrl"
+        private const val LINK_PAGE_URL = "https://truyenqq.link/"
+        private const val LINK_PAGE_HOST = "truyenqq.link"
         private const val RESTART_APP = "Khởi chạy lại ứng dụng để áp dụng thay đổi."
         private const val BASE_URL_PREF_TITLE = "Ghi đè URL cơ sở"
         private const val BASE_URL_PREF = "overrideBaseUrl"
+        private val AUTO_BASE_URL_PREFS = setOf(
+            "https://truyenqqno.com",
+            "https://truyenqqko.com",
+        )
+        private val TRUYENQQ_DOMAIN_REGEX = Regex("""^(www\.)?truyenqq[a-z0-9-]*\.com$""")
+        private val WHITESPACE_REGEX = Regex("\\s+")
         private const val BASE_URL_PREF_SUMMARY =
             "Dành cho sử dụng tạm thời, cập nhật tiện ích sẽ xóa cài đặt."
     }

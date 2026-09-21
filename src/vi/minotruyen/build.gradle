@@ -1,7 +1,7 @@
 ext {
     extName = 'MinoTruyen'
     extClass = '.MinoTruyenFactory'
-    extVersionCode = 1
+    extVersionCode = 12
     isNsfw = true
 }
 

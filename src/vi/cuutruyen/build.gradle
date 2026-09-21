@@ -1,0 +1,15 @@
+ext {
+    extName = 'CuuTruyen'
+    extClass = '.CuuTruyen'
+    extVersionCode = 8
+    isNsfw = true
+}
+
+apply from: "$rootDir/common.gradle"
+
+android.sourceSets.main.jniLibs.srcDirs += ['libs']
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+    implementation "com.google.protobuf:protobuf-javalite:3.22.3"
+}

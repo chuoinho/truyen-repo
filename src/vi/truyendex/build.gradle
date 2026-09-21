@@ -1,0 +1,7 @@
+ext {
+    extName = 'TruyenDex'
+    extClass = '.TruyenDex'
+    extVersionCode = 1
+}
+
+apply from: "$rootDir/common.gradle"

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mino Extension Status</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="topbar">
+        <div>
+          <p class="eyebrow">MinoTruyen Extension</p>
+          <h1>Status checker</h1>
+        </div>
+        <div class="actions">
+          <label class="select-label">
+            Auto
+            <select id="intervalSelect">
+              <option value="0">Off</option>
+              <option value="60000">60s</option>
+              <option value="300000">5m</option>
+              <option value="900000">15m</option>
+            </select>
+          </label>
+          <button id="checkButton" type="button">Check now</button>
+        </div>
+      </section>
+
+      <section class="summary" id="summary">
+        <div class="status-dot idle"></div>
+        <div>
+          <p class="summary-title">Ready</p>
+          <p class="summary-meta">Chua co lan check nao trong phien nay.</p>
+        </div>
+      </section>
+
+      <section class="sources" id="sources"></section>
+
+      <details class="raw-block">
+        <summary>Raw result</summary>
+        <pre id="rawOutput">{}</pre>
+      </details>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
