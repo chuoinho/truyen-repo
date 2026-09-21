@@ -32,6 +32,7 @@ class TruyenDex : HttpSource() {
     override fun headersBuilder(): Headers.Builder = super.headersBuilder()
         .add("Accept", "application/json")
         .add("Referer", "$baseUrl/")
+        .add("X-Requested-With", "cubari")
 
     override fun popularMangaRequest(page: Int): Request = mangaListRequest(page, "followedCount")
 
@@ -59,7 +60,7 @@ class TruyenDex : HttpSource() {
             if (query.isNotBlank()) addQueryParameter("title", query)
             addQueryParameter("order[$order]", "desc")
         }.build()
-        return GET(url, headers)
+        return mangaDexRequest(url.toString())
     }
 
     private fun mangaListParse(response: Response): MangasPage = response.parseAs<TruyenDexMangaList>().let {
@@ -72,7 +73,7 @@ class TruyenDex : HttpSource() {
             addQueryParameter("includes[]", AUTHOR)
             addQueryParameter("includes[]", ARTIST)
         }.build()
-        return GET(url, headers)
+        return mangaDexRequest(url.toString())
     }
 
     override fun mangaDetailsParse(response: Response): SManga = response.parseAs<TruyenDexMangaResponse>().data.toSMangaDetails()
@@ -83,7 +84,7 @@ class TruyenDex : HttpSource() {
         val url = "$API_URL/manga/${manga.url}/aggregate".toHttpUrl().newBuilder()
             .addQueryParameter("translatedLanguage[]", CHAPTER_LANGUAGE)
             .build()
-        return GET(url, headers)
+        return mangaDexRequest(url.toString())
     }
 
     override fun chapterListParse(response: Response): List<SChapter> = response.parseAs<TruyenDexAggregateResponse>()
@@ -95,9 +96,8 @@ class TruyenDex : HttpSource() {
 
     override fun getChapterUrl(chapter: SChapter): String = "$baseUrl/chuong/${chapter.url}"
 
-    override fun pageListRequest(chapter: SChapter): Request = GET(
+    override fun pageListRequest(chapter: SChapter): Request = mangaDexRequest(
         "$API_URL/at-home/server/${chapter.url}?forcePort443=true",
-        headers,
     )
 
     override fun pageListParse(response: Response): List<Page> = response.parseAs<TruyenDexAtHomeResponse>()
@@ -114,6 +114,8 @@ class TruyenDex : HttpSource() {
     )
 
     override fun imageUrlParse(response: Response): String = throw UnsupportedOperationException()
+
+    private fun mangaDexRequest(url: String): Request = GET(truyenDexCorsUrl(url), headers)
 
     private companion object {
         const val API_URL = "https://api.mangadex.org"

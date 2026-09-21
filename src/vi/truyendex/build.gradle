@@ -1,7 +1,22 @@
 ext {
     extName = 'TruyenDex'
     extClass = '.TruyenDex'
-    extVersionCode = 1
+    extVersionCode = 2
 }
 
 apply from: "$rootDir/common.gradle"
+
+android {
+    sourceSets {
+        test {
+            java.srcDirs = ["test"]
+            kotlin.srcDirs = ["test"]
+        }
+    }
+}
+
+dependencies {
+    testImplementation libs.bundles.common
+    testImplementation libs.kotlin.json
+    testImplementation "junit:junit:4.13.2"
+}

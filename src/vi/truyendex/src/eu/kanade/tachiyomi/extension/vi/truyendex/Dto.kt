@@ -4,9 +4,17 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonTransformingSerializer
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import okio.ByteString.Companion.encodeUtf8
+
+private const val TRUYENDEX_PROXY_BASE_URL = "https://services.f-ck.me/v1"
 
 @Serializable
 class TruyenDexMangaList(
@@ -68,7 +76,8 @@ class TruyenDexManga(
             ?.contentOrNull
             ?.takeIf(String::isNotBlank)
             ?: return null
-        return "https://uploads.mangadex.org/covers/$id/$filename.512.jpg"
+        val coverUrl = "https://mangadex.org/covers/$id/$filename.512.jpg"
+        return "$TRUYENDEX_PROXY_BASE_URL/image/${coverUrl.encodeUtf8().base64Url()}"
     }
 }
 
@@ -100,8 +109,19 @@ class TruyenDexRelationship(
 
 @Serializable
 class TruyenDexAggregateResponse(
+    @Serializable(EmptyArrayAsVolumesMapSerializer::class)
     val volumes: Map<String, TruyenDexAggregateVolume> = emptyMap(),
 )
+
+private object EmptyArrayAsVolumesMapSerializer :
+    JsonTransformingSerializer<Map<String, TruyenDexAggregateVolume>>(
+        MapSerializer(String.serializer(), TruyenDexAggregateVolume.serializer()),
+    ) {
+    override fun transformDeserialize(element: JsonElement): JsonElement = when {
+        element is JsonArray && element.isEmpty() -> JsonObject(emptyMap())
+        else -> element
+    }
+}
 
 @Serializable
 class TruyenDexAggregateVolume(
@@ -157,3 +177,5 @@ private fun String.toMangaStatus(): Int = when (this) {
     "cancelled" -> SManga.CANCELLED
     else -> SManga.UNKNOWN
 }
+
+internal fun truyenDexCorsUrl(url: String): String = "$TRUYENDEX_PROXY_BASE_URL/cors/${url.encodeUtf8().base64Url()}"
