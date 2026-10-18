@@ -151,7 +151,7 @@ class TruyenDexAtHomeResponse(
     val chapter: TruyenDexAtHomeChapter = TruyenDexAtHomeChapter(),
 ) {
     fun toPages(): List<Page> = chapter.data.mapIndexed { index, file ->
-        Page(index, imageUrl = "${baseUrl.trimEnd('/')}/data/${chapter.hash}/$file")
+        Page(index, imageUrl = truyenDexImageUrl("${baseUrl.trimEnd('/')}/data/${chapter.hash}/$file"))
     }
 }
 
@@ -179,3 +179,5 @@ private fun String.toMangaStatus(): Int = when (this) {
 }
 
 internal fun truyenDexCorsUrl(url: String): String = "$TRUYENDEX_PROXY_BASE_URL/cors/${url.encodeUtf8().base64Url()}"
+
+internal fun truyenDexImageUrl(url: String): String = "$TRUYENDEX_PROXY_BASE_URL/image/${url.encodeUtf8().base64Url()}"
