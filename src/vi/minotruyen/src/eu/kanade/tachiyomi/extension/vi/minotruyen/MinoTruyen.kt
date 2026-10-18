@@ -21,13 +21,13 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 
-class MinoTruyen : HttpSource() {
-
-    override val name = "MinoTruyen"
+class MinoTruyen(
+    override val name: String,
+    private val fixedCategory: String,
+    override val id: Long,
+) : HttpSource() {
 
     override val lang = "vi"
-
-    override val id: Long = 1911829101129863006
 
     override val baseUrl: String
         get() = resolvedBaseUrl
@@ -90,9 +90,10 @@ class MinoTruyen : HttpSource() {
         if (query.isNotBlank()) {
             url.addQueryParameter("q", query)
         }
-        filters.filterIsInstance<CategoryFilter>().firstOrNull()
+        val category = filters.filterIsInstance<CategoryFilter>().firstOrNull()
             ?.toUriPart()
-            ?.let { url.addQueryParameter("category", it) }
+            ?: fixedCategory
+        url.addQueryParameter("category", category)
         filters.filterIsInstance<OrderFilter>().firstOrNull()
             ?.toUriPart()
             ?.let { url.addQueryParameter("order", it) }
@@ -117,7 +118,6 @@ class MinoTruyen : HttpSource() {
 
     override fun getFilterList(): FilterList = FilterList(
         Filter.Header("Bo loc dung chung voi tim kiem"),
-        CategoryFilter(),
         OrderFilter(),
         GenreFilter(genreOptions.map { Genre(it.first, it.second) }),
         FeaturedFilter(),
@@ -177,6 +177,7 @@ class MinoTruyen : HttpSource() {
             .addQueryParameter("take", PAGE_SIZE.toString())
             .addQueryParameter("page", page.toString())
             .apply {
+                addQueryParameter("category", fixedCategory)
                 if (featured) {
                     addQueryParameter("isFeatured", "true")
                 }
