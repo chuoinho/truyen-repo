@@ -3,7 +3,7 @@ ext {
     extClass = '.TopTruyen'
     themePkg = 'wpcomics'
     baseUrl = 'https://toptruyen279.online'
-    overrideVersionCode = 31
+    overrideVersionCode = 32
     isNsfw = true
 }
 

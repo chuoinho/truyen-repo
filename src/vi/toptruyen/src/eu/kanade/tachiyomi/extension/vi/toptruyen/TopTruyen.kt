@@ -53,7 +53,8 @@ class TopTruyen :
 
     override fun popularMangaRequest(page: Int): Request {
         val currentBaseUrl = requestBaseUrl()
-        return GET("$currentBaseUrl/$popularPath" + if (page > 1) "?page=$page" else "", requestHeaders(currentBaseUrl))
+        // The active TopTruyen domain now serves popular titles at `/hot`.
+        return GET("$currentBaseUrl/hot" + if (page > 1) "?page=$page" else "", requestHeaders(currentBaseUrl))
     }
 
     override fun popularMangaParse(response: Response): MangasPage = parseMangaPageSafe(response, popularMangaSelector())

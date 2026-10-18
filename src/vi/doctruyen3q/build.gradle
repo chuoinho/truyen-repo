@@ -3,7 +3,7 @@ ext {
     extClass = '.DocTruyen3Q'
     themePkg = 'wpcomics'
     baseUrl = 'https://doctruyen3qui21.com'
-    overrideVersionCode = 29
+    overrideVersionCode = 30
     isNsfw = true
 }
 

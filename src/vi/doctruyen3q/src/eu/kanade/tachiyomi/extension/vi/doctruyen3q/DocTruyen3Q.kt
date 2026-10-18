@@ -55,7 +55,9 @@ class DocTruyen3Q :
 
     override fun popularMangaRequest(page: Int): Request {
         val currentBaseUrl = requestBaseUrl()
-        return GET("$currentBaseUrl/$popularPath" + if (page > 1) "?page=$page" else "", requestHeaders(currentBaseUrl))
+        // The current site no longer serves WPComics' legacy `truyen-tranh-hot`
+        // route. Its maintained popular listing is `/hot`.
+        return GET("$currentBaseUrl/hot" + if (page > 1) "?page=$page" else "", requestHeaders(currentBaseUrl))
     }
 
     override fun popularMangaParse(response: Response): MangasPage = parseMangaPageSafe(response, popularMangaSelector())
