@@ -453,6 +453,7 @@ function extractHtmlImages(html, baseUrl) {
 }
 
 function readerImageScore(url) {
+  if (/googleg|thumb-default|\/branding\/|stress\.gif/i.test(url)) return -1;
   if (/\/(image_comics|chapter|chap|pages?|uploads\/page)\//i.test(url)) return 2;
   if (/[?&]data=(vip|vipx)\b/i.test(url)) return 2;
   if (/\/(logo|default|avatar|user|icon|emoji|comment)\b/i.test(url)) return -1;
@@ -552,6 +553,7 @@ async function checkGenericHtmlReadFlow(source) {
         if (!chapter.ok || !chapter.body) continue;
 
         const images = extractHtmlImages(chapter.body, chapter.finalUrl || candidateChapterUrl)
+          .filter((url) => readerImageScore(url) >= 0)
           .sort((a, b) => readerImageScore(b) - readerImageScore(a));
         for (const candidateImageUrl of images.slice(0, 8)) {
           if (performance.now() >= deadline) {
@@ -746,14 +748,14 @@ async function checkFoxTruyenSource(source) {
 function isHamTruyenStoryUrl(url, baseUrl) {
   if (!sameSiteUrl(url, baseUrl)) return false;
   const segments = new URL(url).pathname.split("/").filter(Boolean);
-  return segments.length === 1 && !["about", "contact", "page", "search", "top"].includes(segments[0]);
+  return segments.length === 3 && segments[0] === "vi" && segments[1] === "comic";
 }
 
 function isHamTruyenChapterUrl(url, detailUrl) {
   if (!sameSiteUrl(url, detailUrl)) return false;
   const detailPath = new URL(detailUrl).pathname.replace(/\/$/, "");
   const chapterPath = new URL(url).pathname;
-  return chapterPath.startsWith(`${detailPath}/chuong-`);
+  return chapterPath.startsWith(`${detailPath}/chapter-`);
 }
 
 async function checkHamTruyenSource(source) {
@@ -773,7 +775,7 @@ async function checkHamTruyenSource(source) {
   let imageUrl = null;
 
   listings:
-  for (const listingPath of ["/top/views", "/top/new"]) {
+  for (const listingPath of ["/vi?sort=views", "/vi"]) {
     const candidateListUrl = `${baseUrl}${listingPath}`;
     list = await fetchHtml(candidateListUrl, { referer: `${baseUrl}/` });
     if (!list.ok || !list.body) continue;
@@ -802,7 +804,8 @@ async function checkHamTruyenSource(source) {
         imageUrls = extractHtmlImages(chapter.body, chapterBaseUrl)
           .filter((url) => {
             const parsed = new URL(url);
-            return parsed.hostname === "hamtruyen-api.hamtruyen.top" && parsed.pathname === "/api/image/proxy";
+            const target = parsed.searchParams.get("url") || "";
+            return sameSiteUrl(url, baseUrl) && parsed.pathname === "/api/proxy-image" && /\/data(?:-saver)?\//.test(target);
           });
         if (!imageUrls.length) continue;
         chapterUrl = candidateChapterUrl;
