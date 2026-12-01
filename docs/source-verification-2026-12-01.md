@@ -18,6 +18,17 @@ No extension defect was reproduced in these authenticated samples, so no LuotTru
 
 ## Remaining limitations
 
+### FoxTruyen / OTruyen canonical endpoint investigation
+
+Rechecked 2026-12-01 against live endpoints and primary project records:
+
+- Upstream [PR #21000](https://github.com/keiyoushi/extensions-source/pull/21000) removed both sources on 2026-11-12, stating that the sources had been down for more than a month. [FoxTruyen issue #20675](https://github.com/keiyoushi/extensions-source/issues/20675) is marked `Source is down` and was closed by that removal.
+- FoxTruyen's linked profile [heylink.me/foxtruyencom](https://heylink.me/foxtruyencom/) still directs users to `foxtruyen2.com`. Live requests to its root, `/index.html` and `/truyen-moi-cap-nhat` redirect to `pagerrentablespotlight.com/2149178`; no usable manga response is returned. ADB running published FoxTruyen 1.4.16 shows `Không tìm thấy kết quả nào` on the source listing.
+- `foxtruyen.com.vn` returns a live manga site, but no migration announcement, redirect from the old source, or corroborating primary link was found connecting it to the previous FoxTruyen operator. Its footer gives a different contact and its routes/template differ from the old source. This does not prove it is unrelated, but it is insufficient to certify it as the official successor. The existing extension was not repointed to it.
+- Live `otruyenapi.com/v1/api/home`, `/danh-sach/truyen-moi?page=1`, `/the-loai` and `/tim-kiem?keyword=one` return HTML HTTP 404. The `www` home endpoint and trailing-slash home endpoint also return 404; HTTP redirects to the same unavailable HTTPS endpoint. `otruyen.cc` serves a JavaScript redirect to `/lander`; the documentation host currently self-redirects. No verified official replacement API was found. ADB running published OTruyen 1.4.3 shows HTTP 404 at the source listing.
+
+Both device checks fail before manga selection, so thumbnails, chapter lists and reader images cannot be certified. No working replacement APK was built or published for these two sources. Source identities, code and catalog entries are retained. No alternate source, unofficial mirror or fallback was substituted. Recovery requires the original operator restoring service or a verifiable announcement of its canonical replacement endpoint.
+
 - TruyenDex 1.4.4: replaced the failing proxy with native MangaDex API, cover CDN and at-home image URLs, and an application User-Agent. No alternate provider or fallback is used. After the final change ADB showed real covers, manga details, a Vietnamese chapter for `Tonari no Heya no Dwarf-san`, and rendered chapter images at pages 1 and 14 of 26 (including actual Vietnamese comic content). The earlier cover-only experiment was superseded by this verified implementation. Three unit tests pass; release APK signature matches the existing catalog key. This is a sampled device test, not proof that all upstream manga have Vietnamese chapters.
 - FoxTruyen: both `foxtruyen.net` and the configured `foxtruyen2.com` ultimately redirect to `pagerrentablespotlight.com/2149178`. No confirmed functioning canonical replacement was found.
 - OTruyen: configured API `/v1/api/danh-sach/truyen-moi` and official `/v1/api/home` return HTTP 404. No confirmed official replacement API was found.
