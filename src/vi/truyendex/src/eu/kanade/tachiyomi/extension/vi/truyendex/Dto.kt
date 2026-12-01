@@ -12,9 +12,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonTransformingSerializer
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import okio.ByteString.Companion.encodeUtf8
-
-private const val TRUYENDEX_PROXY_BASE_URL = "https://services.f-ck.me/v1"
 
 @Serializable
 class TruyenDexMangaList(
@@ -76,8 +73,7 @@ class TruyenDexManga(
             ?.contentOrNull
             ?.takeIf(String::isNotBlank)
             ?: return null
-        val coverUrl = "https://mangadex.org/covers/$id/$filename.512.jpg"
-        return "$TRUYENDEX_PROXY_BASE_URL/image/${coverUrl.encodeUtf8().base64Url()}"
+        return "https://uploads.mangadex.org/covers/$id/$filename.512.jpg"
     }
 }
 
@@ -151,7 +147,7 @@ class TruyenDexAtHomeResponse(
     val chapter: TruyenDexAtHomeChapter = TruyenDexAtHomeChapter(),
 ) {
     fun toPages(): List<Page> = chapter.data.mapIndexed { index, file ->
-        Page(index, imageUrl = truyenDexImageUrl("${baseUrl.trimEnd('/')}/data/${chapter.hash}/$file"))
+        Page(index, imageUrl = "${baseUrl.trimEnd('/')}/data/${chapter.hash}/$file")
     }
 }
 
@@ -177,7 +173,3 @@ private fun String.toMangaStatus(): Int = when (this) {
     "cancelled" -> SManga.CANCELLED
     else -> SManga.UNKNOWN
 }
-
-internal fun truyenDexCorsUrl(url: String): String = "$TRUYENDEX_PROXY_BASE_URL/cors/${url.encodeUtf8().base64Url()}"
-
-internal fun truyenDexImageUrl(url: String): String = "$TRUYENDEX_PROXY_BASE_URL/image/${url.encodeUtf8().base64Url()}"

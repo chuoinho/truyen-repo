@@ -30,9 +30,8 @@ class TruyenDex : HttpSource() {
         .build()
 
     override fun headersBuilder(): Headers.Builder = super.headersBuilder()
+        .set("User-Agent", "TruyenDex/1.4 (Mihon extension)")
         .add("Accept", "application/json")
-        .add("Referer", "$baseUrl/")
-        .add("X-Requested-With", "cubari")
 
     override fun popularMangaRequest(page: Int): Request = mangaListRequest(page, "followedCount")
 
@@ -109,13 +108,12 @@ class TruyenDex : HttpSource() {
         page.imageUrl!!,
         headers.newBuilder()
             .set("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
-            .set("Referer", "$baseUrl/")
             .build(),
     )
 
     override fun imageUrlParse(response: Response): String = throw UnsupportedOperationException()
 
-    private fun mangaDexRequest(url: String): Request = GET(truyenDexCorsUrl(url), headers)
+    private fun mangaDexRequest(url: String): Request = GET(url, headers)
 
     private companion object {
         const val API_URL = "https://api.mangadex.org"

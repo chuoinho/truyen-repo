@@ -19,7 +19,7 @@ class TruyenDexAggregateResponseTest {
     }
 
     @Test
-    fun coverUsesTheTruyenDexImageProxy() {
+    fun coverUsesTheNativeCoverCdn() {
         val manga = TruyenDexManga(
             id = "manga-id",
             relationships = listOf(
@@ -31,18 +31,20 @@ class TruyenDexAggregateResponseTest {
         )
 
         assertEquals(
-            "https://services.f-ck.me/v1/image/" +
-                "aHR0cHM6Ly9tYW5nYWRleC5vcmcvY292ZXJzL21hbmdhLWlkL2NvdmVyLmpwZy41MTIuanBn",
+            "https://uploads.mangadex.org/covers/manga-id/cover.jpg.512.jpg",
             TruyenDexManga::class.java.getDeclaredMethod("coverUrl").apply { isAccessible = true }.invoke(manga),
         )
     }
 
     @Test
-    fun mangaDexApiRequestsUseTheTruyenDexCorsProxy() {
+    fun readerPagesUseTheAtHomeServerWithoutAProxy() {
+        val response = Json { ignoreUnknownKeys = true }.decodeFromString<TruyenDexAtHomeResponse>(
+            """{"baseUrl":"https://images.mangadex.network","chapter":{"hash":"chapter-hash","data":["one.jpg","two.jpg"]}}""",
+        )
+        assertEquals(2, response.toPages().size)
         assertEquals(
-            "https://services.f-ck.me/v1/cors/" +
-                "aHR0cHM6Ly9hcGkubWFuZ2FkZXgub3JnL21hbmdhP2xpbWl0PTIw",
-            truyenDexCorsUrl("https://api.mangadex.org/manga?limit=20"),
+            "https://images.mangadex.network/data/chapter-hash/two.jpg",
+            response.toPages()[1].imageUrl,
         )
     }
 }

@@ -9,12 +9,13 @@ Device: ADB `5ce81264`, OPPO CPH2173 (Find X3 Pro), Mihon 0.20.1 installed for t
 
 ## Not repaired / not certified
 
-- TruyenDex: API lists and Vietnamese chapter lists work intermittently through its official proxy; ADB showed 11 chapters for `Nami no Shijima no Horizont`, but opening the reader returned HTTP 502. The cover proxy returns HTTP 400 for sampled covers. Direct `uploads.mangadex.org` cover requests worked on the desktop but thumbnails remained blank on the device. The experimental 1.4.4 change was reverted in source and is not published.
+- TruyenDex 1.4.4: replaced the failing proxy with native MangaDex API, cover CDN and at-home image URLs, and an application User-Agent. No alternate provider or fallback is used. After the final change ADB showed real covers, manga details, a Vietnamese chapter for `Tonari no Heya no Dwarf-san`, and rendered chapter images at pages 1 and 14 of 26 (including actual Vietnamese comic content). The earlier cover-only experiment was superseded by this verified implementation. Three unit tests pass; release APK signature matches the existing catalog key. This is a sampled device test, not proof that all upstream manga have Vietnamese chapters.
 - FoxTruyen: both `foxtruyen.net` and the configured `foxtruyen2.com` ultimately redirect to `pagerrentablespotlight.com/2149178`. No confirmed functioning canonical replacement was found.
 - OTruyen: configured API `/v1/api/danh-sach/truyen-moi` and official `/v1/api/home` return HTTP 404. No confirmed official replacement API was found.
 - LuotTruyen: sampled reader redirects to `/Account/Login?ReturnUrl=...`; its HTML has zero reader images. Requires a valid website session; no account was supplied or used.
 - CuuTruyen: desktop TLS verification remains inconclusive. Not verified end-to-end on this device in this pass.
-- DocTruyen3Q and TopTruyen: the reported desktop 403 was caused by testing with the wrong Referer. The same WebP URL returns HTTP 200 with the actual extension's Referer. No source change was justified by that failure. Not certified end-to-end on this device in this pass.
+- DocTruyen3Q 1.4.38: ADB verified real thumbnails, details, 708 chapter entries for `Đại Phụng Đả Canh Nhân`, and actual comic content at reader page 6 of 11 for chapter 706. The reported desktop 403 was caused by the test's incorrect Referer; no source change is required for that finding.
+- TopTruyen 1.4.40: ADB verified real thumbnails, details and 708 chapter entries for the same sample title. Desktop image requests pass with the actual extension Referer. Device reader verification is still pending because another application repeatedly took foreground during testing.
 
 The existing generic catalog checker can mistake a logo/default thumbnail for reader content. Its green status alone is not evidence of a fully working extension. This report does not certify every book, page, search filter, or source as working.
 
