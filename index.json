@@ -36,23 +36,6 @@
     ]
   },
   {
-    "name": "Tachiyomi: FoxTruyen",
-    "pkg": "eu.kanade.tachiyomi.extension.vi.foxtruyen",
-    "apk": "tachiyomi-vi.foxtruyen-v1.4.16.apk",
-    "lang": "vi",
-    "code": 16,
-    "version": "1.4.16",
-    "nsfw": 0,
-    "sources": [
-      {
-        "name": "FoxTruyen",
-        "lang": "vi",
-        "id": "1458993267006200127",
-        "baseUrl": "https://foxtruyen2.com"
-      }
-    ]
-  },
-  {
     "name": "Tachiyomi: HamTruyen",
     "pkg": "eu.kanade.tachiyomi.extension.vi.hamtruyen",
     "apk": "tachiyomi-vi.hamtruyen-v1.4.8.apk",
@@ -134,24 +117,6 @@
         "lang": "vi",
         "id": "6861496002170366525",
         "baseUrl": "https://nhattruyenqq.com",
-        "versionId": 1
-      }
-    ]
-  },
-  {
-    "name": "Tachiyomi: OTruyen",
-    "pkg": "eu.kanade.tachiyomi.extension.vi.otruyen",
-    "apk": "tachiyomi-vi.otruyen-v1.4.3.apk",
-    "lang": "vi",
-    "code": 3,
-    "version": "1.4.3",
-    "nsfw": 0,
-    "sources": [
-      {
-        "name": "OTruyen",
-        "lang": "vi",
-        "id": "8070757025584294717",
-        "baseUrl": "https://otruyen.cc",
         "versionId": 1
       }
     ]
