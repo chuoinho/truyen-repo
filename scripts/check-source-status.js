@@ -28,7 +28,6 @@ const TRUYENDEX_PACKAGE = "eu.kanade.tachiyomi.extension.vi.truyendex";
 const NHATTRUYEN_PACKAGE = "eu.kanade.tachiyomi.extension.vi.nhattruyen";
 const FOX_TRUYEN_PACKAGE = "eu.kanade.tachiyomi.extension.vi.foxtruyen";
 const TRUYENDEX_API_URL = "https://api.mangadex.org";
-const TRUYENDEX_PROXY_URL = "https://services.f-ck.me/v1";
 const CMANGA_PACKAGE = "eu.kanade.tachiyomi.extension.vi.cmanga";
 const CUUTRUYEN_MOE_PACKAGE = "eu.kanade.tachiyomi.extension.vi.cuutruyenmoe";
 const GOC_TRUYEN_PACKAGE = "eu.kanade.tachiyomi.extension.vi.goctruyentranhvui";
@@ -1469,15 +1468,10 @@ function normalizeMinoImageUrl(url) {
   return url;
 }
 
-function truyenDexProxyUrl(url, type = "cors") {
-  return `${TRUYENDEX_PROXY_URL}/${type}/${Buffer.from(url).toString("base64url")}`;
-}
-
 function truyenDexHeaders(source, accept = "application/json") {
   return {
     accept,
-    referer: `${source.baseUrl.replace(/\/$/, "")}/`,
-    "x-requested-with": "cubari",
+    "user-agent": "TruyenDex/1.4 (Mihon extension)",
   };
 }
 
@@ -1498,7 +1492,7 @@ async function checkTruyenDexSource(source) {
   listTarget.searchParams.append("contentRating[]", "suggestive");
   listTarget.searchParams.set("order[latestUploadedChapter]", "desc");
 
-  const list = await fetchJson(truyenDexProxyUrl(listTarget.toString()), truyenDexHeaders(source));
+  const list = await fetchJson(listTarget.toString(), truyenDexHeaders(source));
   const mangas = Array.isArray(list.json?.data) ? list.json.data.filter((manga) => manga?.id) : [];
   const listOk = Boolean(list.ok && mangas.length);
   const inconclusive = Boolean(
@@ -1513,7 +1507,7 @@ async function checkTruyenDexSource(source) {
     detailTarget.searchParams.append("includes[]", "cover_art");
     detailTarget.searchParams.append("includes[]", "author");
     detailTarget.searchParams.append("includes[]", "artist");
-    const detail = await fetchJson(truyenDexProxyUrl(detailTarget.toString()), truyenDexHeaders(source));
+    const detail = await fetchJson(detailTarget.toString(), truyenDexHeaders(source));
     if (!detail.ok || !detail.json?.data?.id) continue;
 
     const coverFile = detail.json.data.relationships
@@ -1521,8 +1515,8 @@ async function checkTruyenDexSource(source) {
       ?.attributes?.fileName;
     let cover = null;
     if (coverFile) {
-      const coverTarget = `https://mangadex.org/covers/${manga.id}/${coverFile}.512.jpg`;
-      cover = await timedFetch(truyenDexProxyUrl(coverTarget, "image"), {
+      const coverTarget = `https://uploads.mangadex.org/covers/${manga.id}/${coverFile}.512.jpg`;
+      cover = await timedFetch(coverTarget, {
         headers: truyenDexHeaders(source, "image/avif,image/webp,image/apng,image/*,*/*;q=0.8"),
         method: "GET",
         readBody: false,
@@ -1531,20 +1525,20 @@ async function checkTruyenDexSource(source) {
 
     const aggregateTarget = new URL(`${TRUYENDEX_API_URL}/manga/${manga.id}/aggregate`);
     aggregateTarget.searchParams.append("translatedLanguage[]", "vi");
-    const aggregate = await fetchJson(truyenDexProxyUrl(aggregateTarget.toString()), truyenDexHeaders(source));
+    const aggregate = await fetchJson(aggregateTarget.toString(), truyenDexHeaders(source));
     const chapters = truyenDexChapters(aggregate.json);
     const chapter = chapters[0];
     if (!aggregate.ok || !chapter?.id) continue;
 
     const atHome = await fetchJson(
-      truyenDexProxyUrl(`${TRUYENDEX_API_URL}/at-home/server/${chapter.id}?forcePort443=true`),
+      `${TRUYENDEX_API_URL}/at-home/server/${chapter.id}?forcePort443=true`,
       truyenDexHeaders(source),
     );
     const pages = Array.isArray(atHome.json?.chapter?.data) ? atHome.json.chapter.data : [];
     if (!atHome.ok || !atHome.json?.baseUrl || !atHome.json?.chapter?.hash || !pages.length) continue;
 
     const imageUrl = `${atHome.json.baseUrl.replace(/\/$/, "")}/data/${atHome.json.chapter.hash}/${pages[0]}`;
-    const image = await timedFetch(truyenDexProxyUrl(imageUrl, "image"), {
+    const image = await timedFetch(imageUrl, {
       headers: truyenDexHeaders(source, "image/avif,image/webp,image/apng,image/*,*/*;q=0.8"),
       method: "GET",
       readBody: false,
