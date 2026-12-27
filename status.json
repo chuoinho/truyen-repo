@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
-  "checkedAt": "2026-12-26T17:42:57.158Z",
-  "nextScheduledAt": "2026-12-27T05:42:57.158Z",
+  "checkedAt": "2026-12-27T05:55:46.761Z",
+  "nextScheduledAt": "2026-12-27T17:55:46.761Z",
   "intervalHours": 12,
-  "durationMs": 46633,
+  "durationMs": 47149,
   "level": "down",
   "ok": false,
   "summary": "0/11 nguồn đang hoạt động.",
@@ -24,7 +24,7 @@
     "errorSources": 2,
     "warningSources": 3,
     "repoFiles": 14,
-    "repoErrors": 4
+    "repoErrors": 6
   },
   "repository": {
     "branch": "repo",
@@ -38,7 +38,7 @@
         "status": "working",
         "bytes": 780,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/index.min.json",
-        "latencyMs": 177,
+        "latencyMs": 184,
         "statusCode": 200
       },
       {
@@ -48,7 +48,7 @@
         "status": "working",
         "bytes": 8468,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/index.pb",
-        "latencyMs": 198,
+        "latencyMs": 225,
         "statusCode": 200
       },
       {
@@ -58,7 +58,7 @@
         "status": "working",
         "bytes": 227,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/repo.json",
-        "latencyMs": 209,
+        "latencyMs": 157,
         "statusCode": 200
       },
       {
@@ -68,28 +68,28 @@
         "status": "working",
         "bytes": 11668049,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.cuutruyen-v1.4.8.apk",
-        "latencyMs": 757,
+        "latencyMs": 570,
         "statusCode": 200
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.doctruyen3q",
         "name": "DocTruyen3Q APK",
-        "ok": true,
-        "status": "working",
-        "bytes": 72670,
+        "ok": false,
+        "status": "error",
+        "bytes": 470,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.doctruyen3q-v1.4.38.apk",
-        "latencyMs": 264,
-        "statusCode": 200
+        "latencyMs": 56,
+        "statusCode": 503
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.hamtruyen",
         "name": "HamTruyen APK",
-        "ok": true,
-        "status": "working",
-        "bytes": 51211,
+        "ok": false,
+        "status": "error",
+        "bytes": 470,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.hamtruyen-v1.4.8.apk",
-        "latencyMs": 286,
-        "statusCode": 200
+        "latencyMs": 54,
+        "statusCode": 503
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.luottruyen",
@@ -98,28 +98,28 @@
         "status": "working",
         "bytes": 168632,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.luottruyen-v1.4.5.apk",
-        "latencyMs": 480,
+        "latencyMs": 277,
         "statusCode": 200
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.minotruyen",
         "name": "MinoTruyen APK",
-        "ok": true,
-        "status": "working",
-        "bytes": 114476,
+        "ok": false,
+        "status": "error",
+        "bytes": 470,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.minotruyen-v1.4.13.apk",
-        "latencyMs": 294,
-        "statusCode": 200
+        "latencyMs": 42,
+        "statusCode": 503
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.nhattruyen",
         "name": "NhatTruyen APK",
-        "ok": false,
-        "status": "error",
-        "bytes": 469,
+        "ok": true,
+        "status": "working",
+        "bytes": 115609,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.nhattruyen-v1.4.29.apk",
-        "latencyMs": 28,
-        "statusCode": 503
+        "latencyMs": 1214,
+        "statusCode": 200
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.toptruyen",
@@ -128,38 +128,38 @@
         "status": "working",
         "bytes": 78977,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.toptruyen-v1.4.40.apk",
-        "latencyMs": 336,
+        "latencyMs": 361,
         "statusCode": 200
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.truyenggvn",
         "name": "TruyenGGVN APK",
-        "ok": true,
-        "status": "working",
-        "bytes": 187886,
+        "ok": false,
+        "status": "error",
+        "bytes": 470,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.truyenggvn-v1.4.9.apk",
-        "latencyMs": 150,
-        "statusCode": 200
+        "latencyMs": 33,
+        "statusCode": 503
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.truyenqq",
         "name": "TruyenQQ APK",
         "ok": false,
         "status": "error",
-        "bytes": 470,
+        "bytes": 469,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.truyenqq-v1.4.24.apk",
-        "latencyMs": 28,
+        "latencyMs": 34,
         "statusCode": 503
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.truyendex",
         "name": "TruyenDex APK",
-        "ok": false,
-        "status": "error",
-        "bytes": 470,
+        "ok": true,
+        "status": "working",
+        "bytes": 60736,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.truyendex-v1.4.4.apk",
-        "latencyMs": 28,
-        "statusCode": 503
+        "latencyMs": 188,
+        "statusCode": 200
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.zettruyen",
@@ -168,7 +168,7 @@
         "status": "error",
         "bytes": 470,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.zettruyen-v1.4.15.apk",
-        "latencyMs": 30,
+        "latencyMs": 33,
         "statusCode": 503
       }
     ]
@@ -183,7 +183,7 @@
         "status": "working",
         "bytes": 780,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/index.min.json",
-        "latencyMs": 177,
+        "latencyMs": 184,
         "statusCode": 200
       },
       {
@@ -193,7 +193,7 @@
         "status": "working",
         "bytes": 8468,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/index.pb",
-        "latencyMs": 198,
+        "latencyMs": 225,
         "statusCode": 200
       },
       {
@@ -203,7 +203,7 @@
         "status": "working",
         "bytes": 227,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/repo.json",
-        "latencyMs": 209,
+        "latencyMs": 157,
         "statusCode": 200
       },
       {
@@ -213,28 +213,28 @@
         "status": "working",
         "bytes": 11668049,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.cuutruyen-v1.4.8.apk",
-        "latencyMs": 757,
+        "latencyMs": 570,
         "statusCode": 200
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.doctruyen3q",
         "name": "DocTruyen3Q APK",
-        "ok": true,
-        "status": "working",
-        "bytes": 72670,
+        "ok": false,
+        "status": "error",
+        "bytes": 470,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.doctruyen3q-v1.4.38.apk",
-        "latencyMs": 264,
-        "statusCode": 200
+        "latencyMs": 56,
+        "statusCode": 503
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.hamtruyen",
         "name": "HamTruyen APK",
-        "ok": true,
-        "status": "working",
-        "bytes": 51211,
+        "ok": false,
+        "status": "error",
+        "bytes": 470,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.hamtruyen-v1.4.8.apk",
-        "latencyMs": 286,
-        "statusCode": 200
+        "latencyMs": 54,
+        "statusCode": 503
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.luottruyen",
@@ -243,28 +243,28 @@
         "status": "working",
         "bytes": 168632,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.luottruyen-v1.4.5.apk",
-        "latencyMs": 480,
+        "latencyMs": 277,
         "statusCode": 200
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.minotruyen",
         "name": "MinoTruyen APK",
-        "ok": true,
-        "status": "working",
-        "bytes": 114476,
+        "ok": false,
+        "status": "error",
+        "bytes": 470,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.minotruyen-v1.4.13.apk",
-        "latencyMs": 294,
-        "statusCode": 200
+        "latencyMs": 42,
+        "statusCode": 503
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.nhattruyen",
         "name": "NhatTruyen APK",
-        "ok": false,
-        "status": "error",
-        "bytes": 469,
+        "ok": true,
+        "status": "working",
+        "bytes": 115609,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.nhattruyen-v1.4.29.apk",
-        "latencyMs": 28,
-        "statusCode": 503
+        "latencyMs": 1214,
+        "statusCode": 200
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.toptruyen",
@@ -273,38 +273,38 @@
         "status": "working",
         "bytes": 78977,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.toptruyen-v1.4.40.apk",
-        "latencyMs": 336,
+        "latencyMs": 361,
         "statusCode": 200
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.truyenggvn",
         "name": "TruyenGGVN APK",
-        "ok": true,
-        "status": "working",
-        "bytes": 187886,
+        "ok": false,
+        "status": "error",
+        "bytes": 470,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.truyenggvn-v1.4.9.apk",
-        "latencyMs": 150,
-        "statusCode": 200
+        "latencyMs": 33,
+        "statusCode": 503
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.truyenqq",
         "name": "TruyenQQ APK",
         "ok": false,
         "status": "error",
-        "bytes": 470,
+        "bytes": 469,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.truyenqq-v1.4.24.apk",
-        "latencyMs": 28,
+        "latencyMs": 34,
         "statusCode": 503
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.truyendex",
         "name": "TruyenDex APK",
-        "ok": false,
-        "status": "error",
-        "bytes": 470,
+        "ok": true,
+        "status": "working",
+        "bytes": 60736,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.truyendex-v1.4.4.apk",
-        "latencyMs": 28,
-        "statusCode": 503
+        "latencyMs": 188,
+        "statusCode": 200
       },
       {
         "id": "apk:eu.kanade.tachiyomi.extension.vi.zettruyen",
@@ -313,7 +313,7 @@
         "status": "error",
         "bytes": 470,
         "detail": "https://raw.githubusercontent.com/chuoinho/truyen-repo/repo/apk/tachiyomi-vi.zettruyen-v1.4.15.apk",
-        "latencyMs": 30,
+        "latencyMs": 33,
         "statusCode": 503
       }
     ]
@@ -445,7 +445,7 @@
       "ok": true,
       "status": "working",
       "finalUrl": "https://storage-bravo.cuutruyen.net/file/cuutruyen/uploads/page/2492547/image/scrambled-4b736090e790d40c83f081ee62e5f971.jpg",
-      "latencyMs": 1575,
+      "latencyMs": 1625,
       "confidence": "high",
       "inconclusive": false,
       "definitiveFailure": false,
@@ -458,7 +458,7 @@
           "status": "working",
           "count": 2,
           "detail": "2 candidate domains",
-          "latencyMs": 112,
+          "latencyMs": 160,
           "statusCode": 200
         },
         {
@@ -468,7 +468,7 @@
           "status": "working",
           "count": 20,
           "detail": "https://cuutruyen.net",
-          "latencyMs": 651,
+          "latencyMs": 645,
           "statusCode": 200
         },
         {
@@ -477,7 +477,7 @@
           "ok": true,
           "status": "working",
           "detail": "https://cuutruyen.net/api/v2/mangas/5124",
-          "latencyMs": 215,
+          "latencyMs": 219,
           "statusCode": 200
         },
         {
@@ -487,7 +487,7 @@
           "status": "working",
           "count": 102,
           "detail": "https://cuutruyen.net/api/v2/mangas/5124/chapters",
-          "latencyMs": 238,
+          "latencyMs": 216,
           "statusCode": 200
         },
         {
@@ -497,7 +497,7 @@
           "status": "working",
           "count": 24,
           "detail": "https://cuutruyen.net/api/v2/chapters/100958",
-          "latencyMs": 204,
+          "latencyMs": 217,
           "statusCode": 200
         },
         {
@@ -507,7 +507,7 @@
           "status": "working",
           "bytes": 687623,
           "detail": "https://storage-bravo.cuutruyen.net/file/cuutruyen/uploads/page/2492547/image/scrambled-4b736090e790d40c83f081ee62e5f971.jpg",
-          "latencyMs": 154,
+          "latencyMs": 167,
           "statusCode": 200
         }
       ],
@@ -516,10 +516,10 @@
         "consecutiveFailures": 0,
         "failureThreshold": 2,
         "lastErrorAt": "2026-09-17T17:04:55.693Z",
-        "lastOkAt": "2026-12-26T17:42:57.158Z"
+        "lastOkAt": "2026-12-27T05:55:46.761Z"
       },
       "lastErrorAt": "2026-09-17T17:04:55.693Z",
-      "lastOkAt": "2026-12-26T17:42:57.158Z"
+      "lastOkAt": "2026-12-27T05:55:46.761Z"
     },
     {
       "id": "6168143505244976507",
@@ -535,7 +535,7 @@
       "ok": true,
       "status": "warning",
       "finalUrl": "https://doctruyen3qui21.com/truyen-tranh",
-      "latencyMs": 354,
+      "latencyMs": 379,
       "note": "Trang vẫn truy cập được nhưng chặn máy kiểm tra với HTTP 403.",
       "confidence": "none",
       "inconclusive": true,
@@ -557,7 +557,7 @@
           "ok": false,
           "status": "error",
           "detail": "https://doctruyen3qui21.com",
-          "latencyMs": 53,
+          "latencyMs": 59,
           "statusCode": 403
         },
         {
@@ -587,7 +587,7 @@
         "failureThreshold": 2,
         "lastErrorAt": "2026-08-28T11:29:24.624Z",
         "lastOkAt": "2026-12-01T12:10:41.719Z",
-        "lastInconclusiveAt": "2026-12-26T17:42:57.158Z"
+        "lastInconclusiveAt": "2026-12-27T05:55:46.761Z"
       },
       "lastErrorAt": "2026-08-28T11:29:24.624Z",
       "lastOkAt": "2026-12-01T12:10:41.719Z"
@@ -606,7 +606,7 @@
       "ok": true,
       "status": "working",
       "finalUrl": "https://www.hamtruyen.top/vi/comic/sousou-no-frieren/chapter-1",
-      "latencyMs": 6425,
+      "latencyMs": 6641,
       "confidence": "read-flow",
       "inconclusive": false,
       "definitiveFailure": false,
@@ -618,7 +618,7 @@
           "ok": true,
           "status": "working",
           "detail": "hamtruyen.top",
-          "latencyMs": 36,
+          "latencyMs": 34,
           "statusCode": 200
         },
         {
@@ -628,7 +628,7 @@
           "status": "working",
           "count": 24,
           "detail": "https://hamtruyen.top/vi?sort=views",
-          "latencyMs": 1618,
+          "latencyMs": 1863,
           "statusCode": 200
         },
         {
@@ -637,7 +637,7 @@
           "ok": true,
           "status": "working",
           "detail": "https://www.hamtruyen.top/vi/comic/sousou-no-frieren",
-          "latencyMs": 425,
+          "latencyMs": 232,
           "statusCode": 200
         },
         {
@@ -647,7 +647,7 @@
           "status": "working",
           "count": 1,
           "detail": "https://www.hamtruyen.top/vi/comic/sousou-no-frieren/chapter-1",
-          "latencyMs": 309,
+          "latencyMs": 306,
           "statusCode": 200
         },
         {
@@ -657,7 +657,7 @@
           "status": "working",
           "count": 20,
           "detail": "https://www.hamtruyen.top/vi/comic/sousou-no-frieren/chapter-1",
-          "latencyMs": 309,
+          "latencyMs": 306,
           "statusCode": 200
         },
         {
@@ -668,7 +668,7 @@
           "bytes": 23578872,
           "contentType": "image/gif",
           "detail": "https://www.hamtruyen.top/api/proxy-image?url=https%3A%2F%2Fcmdxd98sb0x3yprd.mangadex.network%2Fdata%2F1932221aa6612658ad469bf8f0620c35%2F1-0428eba8c26d02c4cd9772a454e5304ac721c6c0e7afc09614f773a5a67d7aa5.gif",
-          "latencyMs": 1764,
+          "latencyMs": 1626,
           "statusCode": 200
         }
       ],
@@ -677,10 +677,10 @@
         "consecutiveFailures": 0,
         "failureThreshold": 2,
         "lastErrorAt": "2026-12-01T02:25:50.863Z",
-        "lastOkAt": "2026-12-26T17:42:57.158Z"
+        "lastOkAt": "2026-12-27T05:55:46.761Z"
       },
       "lastErrorAt": "2026-12-01T02:25:50.863Z",
-      "lastOkAt": "2026-12-26T17:42:57.158Z"
+      "lastOkAt": "2026-12-27T05:55:46.761Z"
     },
     {
       "id": "6560112192335153780",
@@ -696,8 +696,8 @@
       "ok": false,
       "status": "error",
       "error": "Generic read flow timed out",
-      "finalUrl": "https://luottruyen22.com/tim-truyen/drama",
-      "latencyMs": 45205,
+      "finalUrl": "https://luottruyen22.com/tim-truyen/fantasy",
+      "latencyMs": 45183,
       "confidence": "none",
       "inconclusive": false,
       "definitiveFailure": false,
@@ -709,7 +709,7 @@
           "ok": true,
           "status": "working",
           "detail": "luottruyen.com",
-          "latencyMs": 32,
+          "latencyMs": 33,
           "statusCode": 200
         },
         {
@@ -718,7 +718,7 @@
           "ok": true,
           "status": "working",
           "detail": "https://LuotTruyen.Com",
-          "latencyMs": 286,
+          "latencyMs": 684,
           "statusCode": 200
         },
         {
@@ -726,8 +726,8 @@
           "name": "Read detail",
           "ok": true,
           "status": "working",
-          "detail": "https://luottruyen22.com/tim-truyen/drama",
-          "latencyMs": 236,
+          "detail": "https://luottruyen22.com/tim-truyen/fantasy",
+          "latencyMs": 243,
           "statusCode": 200
         },
         {
@@ -736,7 +736,7 @@
           "ok": false,
           "status": "error",
           "detail": "No chapter link found",
-          "latencyMs": 433,
+          "latencyMs": 447,
           "statusCode": 200
         },
         {
@@ -746,14 +746,14 @@
           "status": "error"
         }
       ],
-      "consecutiveFailures": 42,
+      "consecutiveFailures": 43,
       "history": {
-        "consecutiveFailures": 42,
+        "consecutiveFailures": 43,
         "failureThreshold": 2,
-        "lastErrorAt": "2026-12-26T17:42:57.158Z",
+        "lastErrorAt": "2026-12-27T05:55:46.761Z",
         "lastOkAt": "2026-12-01T09:35:24.462Z"
       },
-      "lastErrorAt": "2026-12-26T17:42:57.158Z",
+      "lastErrorAt": "2026-12-27T05:55:46.761Z",
       "lastOkAt": "2026-12-01T09:35:24.462Z"
     },
     {
@@ -771,7 +771,7 @@
       "ok": true,
       "status": "working",
       "finalUrl": "https://api.cloudkk-v1.xyz/api",
-      "latencyMs": 5855,
+      "latencyMs": 5875,
       "confidence": "read-flow",
       "inconclusive": false,
       "definitiveFailure": false,
@@ -784,7 +784,7 @@
           "status": "working",
           "count": 6,
           "detail": "6 books from https://api.cloudkk-v1.xyz/api/books?take=6&page=1&category=manga",
-          "latencyMs": 1332,
+          "latencyMs": 1354,
           "statusCode": 200
         },
         {
@@ -792,8 +792,8 @@
           "name": "Mino detail manga",
           "ok": true,
           "status": "working",
-          "detail": "https://api.cloudkk-v1.xyz/api/books/7593",
-          "latencyMs": 448,
+          "detail": "https://api.cloudkk-v1.xyz/api/books/9446",
+          "latencyMs": 449,
           "statusCode": 200
         },
         {
@@ -802,8 +802,8 @@
           "ok": true,
           "status": "working",
           "count": 10,
-          "detail": "10 chapters from book 7593",
-          "latencyMs": 432,
+          "detail": "10 chapters from book 9446",
+          "latencyMs": 416,
           "statusCode": 200
         },
         {
@@ -811,9 +811,9 @@
           "name": "Mino pages manga",
           "ok": true,
           "status": "working",
-          "count": 20,
-          "detail": "20 pages from chapter 6635170",
-          "latencyMs": 803,
+          "count": 11,
+          "detail": "11 pages from chapter 6635208",
+          "latencyMs": 470,
           "statusCode": 200
         },
         {
@@ -821,10 +821,10 @@
           "name": "Mino image manga",
           "ok": true,
           "status": "working",
-          "bytes": 49544,
+          "bytes": 109267,
           "contentType": "image/jpeg",
-          "detail": "https://phinf.pstatic.net/memo/20261227_259/1798306885649UkXfY_JPEG/test.jpeg",
-          "latencyMs": 606,
+          "detail": "https://phinf.pstatic.net/memo/20261227_280/17983488801509foua_JPEG/test.jpeg",
+          "latencyMs": 624,
           "statusCode": 200
         },
         {
@@ -834,7 +834,7 @@
           "status": "working",
           "count": 6,
           "detail": "6 books from https://api.cloudkk-v1.xyz/api/books?take=6&page=1&category=comics",
-          "latencyMs": 1289,
+          "latencyMs": 1379,
           "statusCode": 200
         },
         {
@@ -843,7 +843,7 @@
           "ok": true,
           "status": "working",
           "detail": "https://api.cloudkk-v1.xyz/api/books/8004",
-          "latencyMs": 429,
+          "latencyMs": 488,
           "statusCode": 200
         },
         {
@@ -853,7 +853,7 @@
           "status": "working",
           "count": 10,
           "detail": "10 chapters from book 8004",
-          "latencyMs": 780,
+          "latencyMs": 477,
           "statusCode": 200
         },
         {
@@ -863,7 +863,7 @@
           "status": "working",
           "count": 34,
           "detail": "34 pages from chapter 6635047",
-          "latencyMs": 489,
+          "latencyMs": 481,
           "statusCode": 200
         },
         {
@@ -874,7 +874,7 @@
           "bytes": 353601,
           "contentType": "image/jpeg",
           "detail": "https://phinf.pstatic.net/memo/20261226_179/1798296672768CqIaU_JPEG/test.jpeg",
-          "latencyMs": 658,
+          "latencyMs": 345,
           "statusCode": 200
         },
         {
@@ -884,7 +884,7 @@
           "status": "working",
           "count": 6,
           "detail": "6 books from https://api.cloudkk-v1.xyz/api/books?take=6&page=1&category=hentai",
-          "latencyMs": 441,
+          "latencyMs": 470,
           "statusCode": 200
         },
         {
@@ -892,8 +892,8 @@
           "name": "Mino detail hentai",
           "ok": true,
           "status": "working",
-          "detail": "https://api.cloudkk-v1.xyz/api/books/55681",
-          "latencyMs": 428,
+          "detail": "https://api.cloudkk-v1.xyz/api/books/55456",
+          "latencyMs": 875,
           "statusCode": 200
         },
         {
@@ -901,9 +901,9 @@
           "name": "Mino chapters hentai",
           "ok": true,
           "status": "working",
-          "count": 2,
-          "detail": "2 chapters from book 55681",
-          "latencyMs": 435,
+          "count": 9,
+          "detail": "9 chapters from book 55456",
+          "latencyMs": 438,
           "statusCode": 200
         },
         {
@@ -911,9 +911,9 @@
           "name": "Mino pages hentai",
           "ok": true,
           "status": "working",
-          "count": 8,
-          "detail": "8 pages from chapter 6635169",
-          "latencyMs": 421,
+          "count": 14,
+          "detail": "14 pages from chapter 6635207",
+          "latencyMs": 461,
           "statusCode": 200
         },
         {
@@ -921,10 +921,10 @@
           "name": "Mino image hentai",
           "ok": true,
           "status": "working",
-          "bytes": 179328,
+          "bytes": 991035,
           "contentType": "image/jpeg",
-          "detail": "https://phinf.pstatic.net/memo/20261227_258/1798305690211SpOf7_JPEG/test.jpeg",
-          "latencyMs": 506,
+          "detail": "https://phinf.pstatic.net/memo/20261227_184/17983472935320aCLu_JPEG/test.jpeg",
+          "latencyMs": 458,
           "statusCode": 200
         }
       ],
@@ -933,10 +933,10 @@
         "consecutiveFailures": 0,
         "failureThreshold": 2,
         "lastErrorAt": "2026-10-01T18:27:15.616Z",
-        "lastOkAt": "2026-12-26T17:42:57.158Z"
+        "lastOkAt": "2026-12-27T05:55:46.761Z"
       },
       "lastErrorAt": "2026-10-01T18:27:15.616Z",
-      "lastOkAt": "2026-12-26T17:42:57.158Z"
+      "lastOkAt": "2026-12-27T05:55:46.761Z"
     },
     {
       "id": "6861496002170366525",
@@ -953,7 +953,7 @@
       "status": "error",
       "error": "NhatTruyen's detail page or chapter service no longer matches this source",
       "finalUrl": "https://nhattruyenqq.com/truyen-tranh-hot",
-      "latencyMs": 101,
+      "latencyMs": 102,
       "confidence": "none",
       "inconclusive": false,
       "definitiveFailure": false,
@@ -966,7 +966,7 @@
           "status": "error",
           "count": 0,
           "detail": "https://nhattruyenqq.com/truyen-tranh-hot",
-          "latencyMs": 101,
+          "latencyMs": 102,
           "statusCode": 403
         },
         {
@@ -987,14 +987,14 @@
           "error": "Expected JSON chapter_slug data was not returned"
         }
       ],
-      "consecutiveFailures": 39,
+      "consecutiveFailures": 40,
       "history": {
-        "consecutiveFailures": 39,
+        "consecutiveFailures": 40,
         "failureThreshold": 2,
-        "lastErrorAt": "2026-12-26T17:42:57.158Z",
+        "lastErrorAt": "2026-12-27T05:55:46.761Z",
         "lastOkAt": "2026-12-01T12:10:41.719Z"
       },
-      "lastErrorAt": "2026-12-26T17:42:57.158Z",
+      "lastErrorAt": "2026-12-27T05:55:46.761Z",
       "lastOkAt": "2026-12-01T12:10:41.719Z"
     },
     {
@@ -1011,7 +1011,7 @@
       "ok": true,
       "status": "warning",
       "finalUrl": "https://toptruyen279.online/truyen-tranh",
-      "latencyMs": 362,
+      "latencyMs": 412,
       "note": "Trang vẫn truy cập được nhưng chặn máy kiểm tra với HTTP 403.",
       "confidence": "none",
       "inconclusive": true,
@@ -1033,7 +1033,7 @@
           "ok": false,
           "status": "error",
           "detail": "https://toptruyen279.online",
-          "latencyMs": 50,
+          "latencyMs": 55,
           "statusCode": 403
         },
         {
@@ -1063,7 +1063,7 @@
         "failureThreshold": 2,
         "lastErrorAt": "2026-07-30T03:33:05.791Z",
         "lastOkAt": "2026-12-01T12:10:41.719Z",
-        "lastInconclusiveAt": "2026-12-26T17:42:57.158Z"
+        "lastInconclusiveAt": "2026-12-27T05:55:46.761Z"
       },
       "lastErrorAt": "2026-07-30T03:33:05.791Z",
       "lastOkAt": "2026-12-01T12:10:41.719Z"
@@ -1082,7 +1082,7 @@
       "ok": true,
       "status": "warning",
       "finalUrl": "https://truyenggvn.com/truyen-tranh",
-      "latencyMs": 306,
+      "latencyMs": 349,
       "note": "Trang vẫn truy cập được nhưng chặn máy kiểm tra với HTTP 403.",
       "confidence": "none",
       "inconclusive": true,
@@ -1104,7 +1104,7 @@
           "ok": false,
           "status": "error",
           "detail": "https://truyenggvn.com",
-          "latencyMs": 45,
+          "latencyMs": 52,
           "statusCode": 403
         },
         {
@@ -1134,7 +1134,7 @@
         "failureThreshold": 2,
         "lastErrorAt": "2026-07-30T03:33:05.791Z",
         "lastOkAt": "2026-12-16T21:10:31.257Z",
-        "lastInconclusiveAt": "2026-12-26T17:42:57.158Z"
+        "lastInconclusiveAt": "2026-12-27T05:55:46.761Z"
       },
       "lastErrorAt": "2026-07-30T03:33:05.791Z",
       "lastOkAt": "2026-12-16T21:10:31.257Z"
@@ -1152,8 +1152,8 @@
       "versionId": 1,
       "ok": true,
       "status": "working",
-      "finalUrl": "https://truyenqqko.com/truyen-tranh/vo-luyen-dinh-phong-3926-chap-3860",
-      "latencyMs": 1887,
+      "finalUrl": "https://truyenqqko.com/truyen-tranh/dai-quan-gia-la-ma-hoang-7015-chap-955",
+      "latencyMs": 1494,
       "confidence": "read-flow",
       "inconclusive": false,
       "definitiveFailure": false,
@@ -1174,7 +1174,7 @@
           "ok": true,
           "status": "working",
           "detail": "https://truyenqqko.com",
-          "latencyMs": 318,
+          "latencyMs": 325,
           "statusCode": 200
         },
         {
@@ -1183,7 +1183,7 @@
           "ok": true,
           "status": "working",
           "detail": "https://truyenqqko.com/top-ngay",
-          "latencyMs": 614,
+          "latencyMs": 507,
           "statusCode": 200
         },
         {
@@ -1191,8 +1191,8 @@
           "name": "Read chapters",
           "ok": true,
           "status": "working",
-          "detail": "https://truyenqqko.com/truyen-tranh/vo-luyen-dinh-phong-3926-chap-3860",
-          "latencyMs": 461,
+          "detail": "https://truyenqqko.com/truyen-tranh/dai-quan-gia-la-ma-hoang-7015-chap-955",
+          "latencyMs": 309,
           "statusCode": 200
         },
         {
@@ -1203,7 +1203,7 @@
           "bytes": 174034,
           "contentType": "image/jpeg",
           "detail": "https://st.truyenqqko.com/template/frontend/images/banner/website-chinh-thuc-truyenqqko-1200.jpg",
-          "latencyMs": 100,
+          "latencyMs": 110,
           "statusCode": 200
         }
       ],
@@ -1212,10 +1212,10 @@
         "consecutiveFailures": 0,
         "failureThreshold": 2,
         "lastErrorAt": "2026-07-30T03:33:05.791Z",
-        "lastOkAt": "2026-12-26T17:42:57.158Z"
+        "lastOkAt": "2026-12-27T05:55:46.761Z"
       },
       "lastErrorAt": "2026-07-30T03:33:05.791Z",
-      "lastOkAt": "2026-12-26T17:42:57.158Z"
+      "lastOkAt": "2026-12-27T05:55:46.761Z"
     },
     {
       "id": "8416916018926147257",
@@ -1230,8 +1230,8 @@
       "versionId": 1,
       "ok": true,
       "status": "working",
-      "finalUrl": "https://cmdxd98sb0x3yprd.mangadex.network/data/1624b202df648fc293c5dcabda656fbd/1-be77c8f61c08ab5e6655928efb6943c2ec60df814463900d8fc2946746603e16.png",
-      "latencyMs": 1361,
+      "finalUrl": "https://cmdxd98sb0x3yprd.mangadex.network/data/c63aa02352cb9d4bb0735fef6e363b46/1-1b590c263d02630fa9dc21aac58c2d59dbac7a7a4dbd318ba9f486b72d323b9d.jpg",
+      "latencyMs": 1720,
       "confidence": "read-flow",
       "inconclusive": false,
       "definitiveFailure": false,
@@ -1244,7 +1244,7 @@
           "status": "working",
           "count": 12,
           "detail": "https://api.mangadex.org/manga?limit=12&offset=0&availableTranslatedLanguage%5B%5D=vi&includes%5B%5D=cover_art&contentRating%5B%5D=safe&contentRating%5B%5D=suggestive&order%5BlatestUploadedChapter%5D=desc",
-          "latencyMs": 580,
+          "latencyMs": 434,
           "statusCode": 200
         },
         {
@@ -1252,8 +1252,8 @@
           "name": "TruyenDex manga detail",
           "ok": true,
           "status": "working",
-          "detail": "https://api.mangadex.org/manga/202718c6-525e-4cec-a469-c945548cacc3",
-          "latencyMs": 10,
+          "detail": "https://api.mangadex.org/manga/22fda941-e603-4601-a536-c3ad6d004ba8",
+          "latencyMs": 234,
           "statusCode": 200
         },
         {
@@ -1261,10 +1261,10 @@
           "name": "TruyenDex cover",
           "ok": true,
           "status": "working",
-          "bytes": 115096,
+          "bytes": 180577,
           "contentType": "image/jpeg",
-          "detail": "https://uploads.mangadex.org/covers/202718c6-525e-4cec-a469-c945548cacc3/ecfc917a-91ab-4d83-a020-72b4a2f95fe3.jpg.512.jpg",
-          "latencyMs": 154,
+          "detail": "https://uploads.mangadex.org/covers/22fda941-e603-4601-a536-c3ad6d004ba8/bca8c948-da17-4956-be8b-5bc3eee08abb.jpg.512.jpg",
+          "latencyMs": 156,
           "statusCode": 200
         },
         {
@@ -1272,9 +1272,9 @@
           "name": "TruyenDex chapters",
           "ok": true,
           "status": "working",
-          "count": 18,
-          "detail": "db9b3eda-e2c0-4fe0-a877-956f8e92187b",
-          "latencyMs": 250,
+          "count": 33,
+          "detail": "a4b1ad5f-b71a-4c96-8903-8329209691e0",
+          "latencyMs": 241,
           "statusCode": 200
         },
         {
@@ -1282,9 +1282,9 @@
           "name": "TruyenDex pages",
           "ok": true,
           "status": "working",
-          "count": 42,
-          "detail": "db9b3eda-e2c0-4fe0-a877-956f8e92187b",
-          "latencyMs": 266,
+          "count": 38,
+          "detail": "a4b1ad5f-b71a-4c96-8903-8329209691e0",
+          "latencyMs": 269,
           "statusCode": 200
         },
         {
@@ -1292,10 +1292,10 @@
           "name": "TruyenDex image",
           "ok": true,
           "status": "working",
-          "bytes": 1702393,
-          "contentType": "image/png",
-          "detail": "https://cmdxd98sb0x3yprd.mangadex.network/data/1624b202df648fc293c5dcabda656fbd/1-be77c8f61c08ab5e6655928efb6943c2ec60df814463900d8fc2946746603e16.png",
-          "latencyMs": 99,
+          "bytes": 200780,
+          "contentType": "image/jpeg",
+          "detail": "https://cmdxd98sb0x3yprd.mangadex.network/data/c63aa02352cb9d4bb0735fef6e363b46/1-1b590c263d02630fa9dc21aac58c2d59dbac7a7a4dbd318ba9f486b72d323b9d.jpg",
+          "latencyMs": 385,
           "statusCode": 200
         }
       ],
@@ -1304,10 +1304,10 @@
         "consecutiveFailures": 0,
         "failureThreshold": 2,
         "lastErrorAt": "2026-12-01T02:25:50.863Z",
-        "lastOkAt": "2026-12-26T17:42:57.158Z"
+        "lastOkAt": "2026-12-27T05:55:46.761Z"
       },
       "lastErrorAt": "2026-12-01T02:25:50.863Z",
-      "lastOkAt": "2026-12-26T17:42:57.158Z"
+      "lastOkAt": "2026-12-27T05:55:46.761Z"
     },
     {
       "id": "893747327087652119",
@@ -1323,7 +1323,7 @@
       "ok": true,
       "status": "working",
       "finalUrl": "https://www.zettruyen6.com/truyen-tranh/phan-nhan-tinh-cuoi-cung/chuong-0",
-      "latencyMs": 1921,
+      "latencyMs": 1831,
       "confidence": "read-flow",
       "inconclusive": false,
       "definitiveFailure": false,
@@ -1344,7 +1344,7 @@
           "ok": true,
           "status": "working",
           "detail": "https://www.zettruyen6.com",
-          "latencyMs": 50,
+          "latencyMs": 53,
           "statusCode": 200
         },
         {
@@ -1353,7 +1353,7 @@
           "ok": true,
           "status": "working",
           "detail": "https://www.zettruyen6.com/truyen-tranh/phan-nhan-tinh-cuoi-cung",
-          "latencyMs": 530,
+          "latencyMs": 514,
           "statusCode": 200
         },
         {
@@ -1362,7 +1362,7 @@
           "ok": true,
           "status": "working",
           "detail": "https://www.zettruyen6.com/truyen-tranh/phan-nhan-tinh-cuoi-cung/chuong-0",
-          "latencyMs": 487,
+          "latencyMs": 477,
           "statusCode": 200
         },
         {
@@ -1373,7 +1373,7 @@
           "bytes": 131952,
           "contentType": "image/webp",
           "detail": "https://www.zettruyen6.com/images/zettruyen-wp.webp",
-          "latencyMs": 32,
+          "latencyMs": 19,
           "statusCode": 200
         }
       ],
@@ -1382,10 +1382,10 @@
         "consecutiveFailures": 0,
         "failureThreshold": 2,
         "lastErrorAt": "2026-09-19T15:56:15.271Z",
-        "lastOkAt": "2026-12-26T17:42:57.158Z"
+        "lastOkAt": "2026-12-27T05:55:46.761Z"
       },
       "lastErrorAt": "2026-09-19T15:56:15.271Z",
-      "lastOkAt": "2026-12-26T17:42:57.158Z"
+      "lastOkAt": "2026-12-27T05:55:46.761Z"
     }
   ]
 }
